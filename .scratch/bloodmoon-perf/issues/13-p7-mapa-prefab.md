@@ -1,7 +1,7 @@
 # Definir el alcance de P7 (mapa/prefab)
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 11
 
 ## Question

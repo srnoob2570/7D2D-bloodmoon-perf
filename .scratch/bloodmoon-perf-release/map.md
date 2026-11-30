@@ -1,0 +1,39 @@
+# Mapa: handoff de implementación y beta de BloodMoonPerf
+
+## Destination
+
+Un handoff paso a paso, ejecutable por un agente en este repo, para implementar y publicar una beta/RC usable de `BloodMoonPerf` en GitHub antes de la ventana de Luna de Sangre del domingo 6-dic-2026 (22:00–22:30 COT): P0-P5 con flags, Diagnostics, config, build, banco, smoke y docs. La 1.0.0 pública queda fuera del mapa: exige 3 pasadas de 7-8 jugadores y no se finge. El mapa termina con el handoff escrito y las decisiones cerradas; no con código.
+
+## Notes
+
+- **Dominio:** 7 Days to Die V3.4.0 (b10), Unity 2022.3.62f2, Mono, Linux; cliente + dedicado locales en esta máquina (12 núcleos, 45 GB RAM, RX 6600). El cliente del banco se fija a 4 hilos con `taskset`.
+- **Evidencia:** mapa anterior `.scratch/bloodmoon-perf/` (P0-P7 cerrados), `docs/investigacion-tecnica.md`, `docs/protocolo-medicion.md`. La decompilación viva de b10 está en `/tmp/opencode/7dtd-src-cs/Assembly-CSharp.cs` (23 MB, generada el 30-nov-2026); el IL de respaldo, en `/tmp/opencode/b10il/assembly-csharp.il`.
+- **Modo:** handoff, no implementación. El mapa decide y especifica; el código arranca en un esfuerzo posterior con el documento como prompt operativo.
+- **Release:** beta/RC público en GitHub con evidencia de banco + smoke local/1-2 personas; repo público, licencia MIT. La 1.0.0 pública espera el gate real de 3 pasadas de 7-8. Si P0 falla, no se publica.
+- **Ejecutor:** un agente en este repo; varias sesiones al día. Un ticket por sesión, salvo research; reclamar con `Status: claimed` antes de trabajar. Los research se resuelven con un subagente que escribe `research/NN-slug.md`; el padre commitea y apunta desde el ticket.
+- **Tracker local:** `Type: research|grilling|task`, `Status: open|claimed|resolved`, `Blocked by: —|NN`.
+- **Skills:** `grilling`, `domain-modeling`, `research`.
+- **Sin remoto git:** el repo público y el release se crean en 07; el historial local se conserva.
+- **Deadline:** la beta debe estar publicada y documentada antes de la BM del domingo 6-dic (22:00–22:30 COT). La BM es la ventana de uso del beta, no el gate de 1.0.0. Las líneas de corte se fijan en 07.
+
+## Decisions so far
+
+_Ninguna todavía._
+
+## Not yet specified
+
+- Cómo se categoriza un handle por tipo para P4 sin tocar el flujo de creación.
+- Qué llamadores de `World.GetEntity` desreferencian null y qué guardas exige el contrato.
+- Cómo se restaura el estado visual al apagar P5, cambiar de nivel, morir o desaparecer el zombi.
+- Qué parte del banco es automatizable en Linux y cómo se valida la firma del baseline.
+- Qué evidencia mínima de smoke con 1-2 personas cuenta como pass y cómo se registra.
+- Cómo se crea el repo público y el release sin perder el historial local.
+
+## Out of scope
+
+- **P1 (precarga de assets):** aparcado en el mapa anterior; el dedicado no tiene cola async.
+- **P6 (assets/LOD3):** condicional y posterior a 1.0.0.
+- **P7 (mapa/prefab):** cerrado; no resuelve rendimiento.
+- **Gate real de 1.0.0:** 3 pasadas de 7-8 jugadores; post-beta.
+- **Ejecutar la implementación o la campaña:** este mapa entrega el handoff, no el código ni las pasadas.
+- **Gameplay/IA, EAC/consolas, hot reload, features de servidor.**

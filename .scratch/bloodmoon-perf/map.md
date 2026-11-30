@@ -9,7 +9,7 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 - **Dominio:** 7 Days to Die V3.4.0 (b10), Unity 2022.3.62f2, Mono, servidor dedicado, 8 jugadores, EAC desactivado.
 - **Evidencia:** `docs/investigacion-tecnica.md` §13; log `output_log_client__2026-11-29__21-23-00.txt`.
 - **Modo:** planificación. Este mapa decide; no implementa.
-- **Distribución:** cliente + servidor. P0 es del cliente (cola FIFO); P1-P3 van en el dedicado (carga síncrona, colas y límites de spawn); P5 en los clientes. El mod se instala en ambos lados.
+- **Distribución:** cliente + servidor. P0 es del cliente (cola FIFO). P1-P3 se plantearon para el dedicado (carga síncrona, colas y límites de spawn), pero el síntoma que se persigue es el FPS del cliente y un dedicado no tiene FPS: **P1 queda aparcado hasta medir P0** y P2/P3 quedan bajo revisión. P5 en los clientes. El mod se instala en ambos lados.
 - **Release:** una sola con P0-P5. P6/P7 quedan bloqueados hasta cerrar la release base.
 - **Compatibilidad:** mejor esfuerzo, con matriz de pruebas contra los 26 mods; los conflictos se documentan.
 - **Verificación:** BM de 8 jugadores y CPU limitada (`taskset`/`cpupower`), capturas `pp` y contadores de sync loads, `Zom`, `Ent`, `inst` y cola.

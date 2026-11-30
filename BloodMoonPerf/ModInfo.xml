@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xml>
+  <Name value="BloodMoonPerf" />
+  <DisplayName value="BloodMoonPerf 0.9.0 beta 1" />
+  <Description value="Cliente: cola de entidades y animacion de zombis. Beta; leer README." />
+  <Author value="srnoob" />
+  <Version value="0.9.0" />
+  <Website value="https://github.com/srnoob2570/7D2D-bloodmoon-perf" />
+  <SkipWithAntiCheat value="true" />
+</xml>

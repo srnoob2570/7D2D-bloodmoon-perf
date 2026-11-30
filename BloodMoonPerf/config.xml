@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BloodMoonPerf>
+  <Queue DrainReady="false" NoSyncLoad="false" />
+  <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
+  <Fairness Enabled="false" />
+  <Visual Level="0" AllowTestMode="false" />
+  <Diagnostics Enabled="false" IntervalSeconds="1.0" />
+</BloodMoonPerf>

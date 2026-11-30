@@ -1,7 +1,7 @@
 # Seleccionar el paquete visual P5
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question

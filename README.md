@@ -10,7 +10,7 @@ Investigación técnica de Fase 1 para reducir las caídas de FPS durante la Lun
 
 ## Resumen en una página
 
-- **La primera pasada se quedó corta.** El límite de 12 zombis es **por jugador**, no total: en la sesión de Luna de Sangre del 29/11 con 7-8 jugadores, el cliente se quedó en **5,9 FPS con 0 zombis vivos**, 780 spawns forzados y 711 cargas de assets **síncronas** en el hilo principal.
+- **La primera pasada se quedó corta.** El límite de 12 zombis es **por jugador**, no total: las parties se fusionan a 80 m y el cupo por cliente es `min(30, 12 × miembros)`, así que con 8 jugadores juntos son 30 vivos; separados, 96 en total. En la sesión de Luna de Sangre del 29/11 con 7-8 jugadores, el cliente se quedó en **5,9 FPS con 0 zombis vivos**, 780 spawns forzados y 711 cargas de assets **síncronas** en el hilo principal.
 - El cuello de esa sesión no era la IA ni el tick de entidades: era la **cola de instanciación de entidades**. `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si esa carga no termina, todo lo demás espera. Cuando llega un paquete de red de una entidad posterior, el cliente la fuerza con `WaitForComplete` y cae a `Resources.Load` síncrono. En la BM analizada, los zombis nunca llegaron a aparecer (`Zom: 0`).
 - Casi la mitad del storm no era de zombis: **235 loot containers** y **127 falling blocks** pendientes en la misma ventana. Reducir solo zombis no habría arreglado el pico.
 - La hipótesis principal revisada es: **arreglar la cola FIFO / precargar assets / limitar el storm de entidades**, y solo después medir IA, animación y render. Sigue sin haber código de mod; el detalle y la evidencia están en la sección 13 del documento.

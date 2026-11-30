@@ -11,7 +11,7 @@
 
 1. **La primera pasada se quedó corta y esta segunda la corrige.** El límite de `BloodMoonEnemyCount = 12` es **por jugador**, no total. En la sesión de Luna de Sangre del 29/11 con 7-8 jugadores, el cliente se quedó en **5,9 FPS con 0 zombis vivos**, 780 spawns forzados y 711 cargas de assets síncronas.
 2. **El cuello principal de esa sesión no era la IA: era la instanciación de entidades.** `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si esa carga no termina, las demás esperan. Cuando llega un paquete de red de una entidad posterior, `World.GetEntity` fuerza `WaitForComplete` y el cliente cae a `Resources.Load` síncrono en el hilo principal. Los zombis de la BM nunca llegaron a aparecer (`Zom: 0`).
-3. **La BM no era solo zombis:** en la misma ventana había 235 `EntityLootContainer` y 127 `fallingBlock` pendientes, más ítems. Reducir únicamente el número de zombis no habría resuelto el pico. El límite de 12 por jugador con 8 jugadores son 96 potenciales; el `maxAlive="256"` de las etapas altas no es el límite.
+3. **La BM no era solo zombis:** en la misma ventana había 235 `EntityLootContainer` y 127 `fallingBlock` pendientes, más ítems. Reducir únicamente el número de zombis no habría resuelto el pico. El límite de 12 es por jugador; con 8 jugadores juntos (parties fusionadas a 80 m) el cupo por cliente es 30, y separados son 96 en total. El `maxAlive="256"` de las etapas altas no es el límite.
 4. **La dirección revisada es:** arreglar la cola FIFO y la carga síncrona, precargar assets de entidades y limitar el storm de loot/falling blocks; después medir IA, animación y render. La evidencia está en la sección 13. [C]
 5. **El juego ya trae un capturador de rendimiento (`pp`)** con frame time, 1% low, picos, atribución a GC y conteos de entidades. Es la primera herramienta; no requiere escribir código.
 6. **Orden de trabajo:** reproducir y medir el storm de instanciación → arreglar la cola → precargar/limitar → volver a medir IA y render. La optimización de assets (mallas, huesos, texturas) sigue siendo la última opción por coste y riesgo.
@@ -66,7 +66,7 @@ No incluye: escribir el mod, diseñar el mapa, elegir la arquitectura final del 
 
 **Consecuencia inmediata:** el equipo es CPU-bound en 1080p según la guía de Tier1Settings citada por la comunidad [E], pero eso es una tendencia general, no una medición de esta partida. La RX 6600 y el Ryzen 5600G pueden perfectamente estar limitados por CPU de un solo hilo en un juego Unity con PhysX y animación en el hilo principal.
 
-**Dato que cambia el diagnóstico:** la partida tiene `BloodMoonEnemyCount = 12` **por jugador** y `BloodMoonDay = 120`. En la sesión de BM del 29/11 había 7-8 jugadores, así que el potencial era de hasta 96 zombis, no 12. El `maxAlive="8"` es solo el ejemplo comentado de `gamestages.xml`; las etapas altas usan `maxAlive="256"`, y el límite práctico lo pone el cupo por jugador y la party. En esa sesión, además, **no llegó a haber ni un zombi vivo**: el cliente se quedó atascado instanciando entidades. [C]
+**Dato que cambia el diagnóstico:** la partida tiene `BloodMoonEnemyCount = 12` **por jugador** y `BloodMoonDay = 120`. En la sesión de BM del 29/11 había 7-8 jugadores; el cupo por cliente es `min(30, 12 × miembros de la party)`. Juntos (parties fusionadas a 80 m) son 30 vivos por cliente; separados, 12 por cliente y 96 en total. El `maxAlive="8"` es solo el ejemplo comentado de `gamestages.xml`; las etapas altas usan `maxAlive="256"`, y el límite práctico lo pone el cupo por jugador y la party. En esa sesión, además, **no llegó a haber ni un zombi vivo**: el cliente se quedó atascado instanciando entidades. [C]
 
 ---
 
@@ -155,7 +155,7 @@ Datos del bundle real `arlene.bundle` (UnityPy 1.25.4) [C]:
 
 La visibilidad de zombis se corta a 90 m (120 m apuntando). Por tanto **LOD3 no se usa en la práctica**: LOD2 cubre desde ~16 m hasta el corte de render. LOD1 tiene más vértices que LOD0, aunque menos triángulos. [C]
 
-`AvatarController.ResetAnimations()` [C] fuerza `animator.cullingMode = AnimatorCullingMode.AlwaysAnimate`; `BodyAnimator` también establece `AlwaysAnimate` por defecto. El prefab viene con `CullUpdateTransforms` (valor 1), pero el runtime lo sobrescribe. `AlwaysAnimate` hace que Unity evalúe la animación aunque el renderer esté fuera de pantalla. [C][E]
+El prefab de zombi viene con `CullUpdateTransforms` (`m_CullingMode = 1`), no con `AlwaysAnimate`. `AvatarController.ResetAnimations()` —que sí fuerza `AlwaysAnimate`— solo se llama desde `EModelBase.DisableRagdoll()` al levantarse de un knockdown, y deja ese modo para el resto de la vida del zombi. `BodyAnimator` es del jugador local, no de los zombis. Por tanto `AlwaysAnimate` es un estado que se acumula tras los knockdowns, no el estado inicial. [C]
 
 `AvatarZombieController.Update()` [C] retorna pronto si `!isVisible` y no hay root motion remoto, pero `LateUpdate()` sigue ejecutándose si el Animator está activo: llama a `UpdateLayerStateInfo()` (4 × `GetCurrentAnimatorStateInfo`) y actualiza partículas de las manos. [C]
 
@@ -166,15 +166,15 @@ La visibilidad de zombis se corta a 90 m (120 m apuntando). Por tanto **LOD3 no 
 - Las entidades que no son jugador **no usan `CharacterController` de Unity**. `Entity.AddCharacterController()` crea un `CharacterControllerKinematic` que envuelve el plugin **Kinematic Character Controller**: `AutoSimulation = false`, `Interpolate = false`, `KinematicCharacterMotor`, `StepHandling = Extra`, `InteractiveRigidbodyHandling = false`, `LedgeAndDenivelationHandling = false`. [C]
 - Cada `Move()` usa consultas de PhysX en el hilo principal: `OverlapCapsuleNonAlloc`, `CapsuleCastNonAlloc`, `ComputePenetration` y `Physics.SyncTransforms()`. Son NonAlloc, pero siguen siendo consultas main-thread. [C]
 - PhysX arranca con 12 workers en este equipo según el log. [C]
-- Los ragdolls usan `CharacterJoint` + `Rigidbody` y se activan con la animación de muerte (`HasDeathAnim = true`). Varias muertes simultáneas pueden generar un pico de simulación física y de creación de ragdolls. [C][H]
+- Cada zombi lleva **11 `Rigidbody`, 10 `CharacterJoint` y 12 `CapsuleCollider`** para el ragdoll; los 40 RB/30 joints del bundle son el total de variantes y gibs. En vida son kinemáticos; el cliente simula el ragdoll local al morir. En Luna de Sangre `timeStayAfterDeath` se divide por 3, así que el cadáver permanece unos **10 s**, no 30. Varias muertes seguidas son el candidato más claro a pico de PhysX. [C][H]
 
 ### 3.6 Chunks, malla dinámica y daño a bloques
 
 - La generación de malla dinámica está en hilos de prioridad `Lowest` (`DymeshThread`), con colas concurrentes. [C]
-- El consumo en el hilo principal existe igualmente: `GameManager` copia chunks a Unity con un presupuesto de **2.500 µs por frame** en cliente. [C] Es un límite duro, no un coste fijo; si hay muchos chunks regenerándose, se puede consumir entero.
+- El consumo en el hilo principal existe igualmente: `GameManager` copia chunks a Unity cada frame. Los 2.500 µs no son un techo duro: una llamada puede vaciar hasta **9 chunks sucios** de la lista 3×3 del jugador antes de comprobar el tiempo (`ChunkManager.cs:604-613`; `ChunkCluster.cs:1133-1159`). [C]
 - `Chunk.SetBlock` actualiza bloques, agua, estabilidad (`MultiBlockManager.SetOversizedStabilityDirty`), callbacks y triggers. [C]
 - `BlockDamageAIBM = 100` en esta partida: los zombis de Luna de Sangre hacen daño completo a bloques. Cada impacto puede disparar regeneración de malla y recálculo de estabilidad. [C][H]
-- `DynamicMesh` está activo, limitado a land claim, con distancia 1000. Si la base está en land claim, el daño a bloques de la base sí provoca regeneración. [C][H]
+- `DynamicMesh` está activo, con distancia 1000. `DynamicMeshLandClaimOnly` está en las preferencias, pero **no se lee en código gestionado**: su efecto real no está verificado. El camino síncrono `CreateOpaqueMeshSync` ignora el presupuesto de 2 ms de la corrutina. [C][H]
 
 ### 3.7 Luna de Sangre: qué se spawnnea y cuánto
 
@@ -188,7 +188,7 @@ La visibilidad de zombis se corta a 90 m (120 m apuntando). Por tanto **LOD3 no 
 - En cada intento de spawn: `num3 = min(partySpawner.maxAlive, enemyActiveMax)` y solo spawnnea si `zombies.Count < num3`.
 - `partySpawner.maxAlive` sale del `spawnGroup` de `gamestages.xml`.
 
-Con `BloodMoonEnemyCount = 12` y un jugador: `enemyActiveMax = 12`. Con 8 jugadores, el potencial es de hasta **96 zombis** repartidos en parties (cada party tiene su propio tope de 30). El `maxAlive` de etapa alta (256) no es el límite práctico; el cupo por jugador sí. [C]
+Con `BloodMoonEnemyCount = 12` y un jugador: `enemyActiveMax = 12`. Con 8 jugadores, las parties se fusionan si están a menos de 80 m (`TryAddPlayer`), y el cupo por cliente es `min(30, 12 × miembros)`: **30 vivos si están juntos**, 12 por cliente y **96 en total si están separados**. El `maxAlive` de etapa alta (256) no es el límite práctico; el cupo por jugador y la fusión de parties sí. [C]
 
 Matiz importante: el comentario de ejemplo al inicio de `gamestages.xml` dice `maxAlive="8"` y se ha repetido como si fuera el valor real. Las etapas altas del spawner `BloodMoonHorde` usan `maxAlive="256"`, y el límite práctico lo pone `BloodMoonEnemyCount` por jugador. En una etapa baja, `maxAlive` sí puede ser menor; en día 120 la etapa es alta. [C]
 
@@ -212,7 +212,7 @@ En single-player no hay clientes remotos que reciban esas posiciones, así que *
 
 | Hecho | Evidencia |
 |---|---|
-| El límite de `BloodMoonEnemyCount = 12` es **por jugador**; con 7-8 jugadores el potencial es 84-96, no 12. | `enemyActiveMax = min(30, 12 * partyMembers)`; `Ply: 8` en el log de BM. |
+| El límite de `BloodMoonEnemyCount = 12` es **por jugador**. Con 8 jugadores juntos (parties fusionadas a 80 m) el cupo por cliente es 30; separados, 12 por cliente y 96 en total. | `enemyActiveMax = min(30, 12 * partyMembers)`; `TryAddPlayer`; `cPartyJoinDistance = 80`; `Ply: 8` en el log. |
 | En la BM del 29/11 el cliente cayó a 5,9 FPS con **0 zombis vivos**, 780 spawns forzados y 711 cargas síncronas de Resources (mínimo: las de Addressables no se registran). | Log 21:23, ventana 23:33-00:17; `Zom: 0`; `force spawning pending entity`; `loaded again sync`. |
 | En el cliente, `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si la primera carga no termina, las demás esperan. | `EntityAsyncManager.cs`: `TryPeek` + `break`. |
 | `World.GetEntity` fuerza `EnsureEntity`; si la entidad está pendiente, `WaitForComplete` cae a carga síncrona. | `World.cs:2821`; `EntityAsyncManager.EnsureEntity`; `LoadManager.cs:293`. |
@@ -222,11 +222,11 @@ En single-player no hay clientes remotos que reciban esas posiciones, así que *
 | Las entidades se actualizan a ~20 Hz, repartidas entre frames; no una vez por frame. | `TickEntities`, `TickEntitiesSlice`, `TickEntitiesFlush`. |
 | Con 12 entidades vivas y un jugador, todas reciben IA a escala 1.0 (20 Hz). | `FastClamp(60/1, 4, 20) = 20`. |
 | El pathfinding tiene un hilo dedicado; la decisión de IA y el movimiento no. | `ASPPathFinderThread`, `PathFinderThread`. |
-| La animación de zombis se fuerza a `AlwaysAnimate`. | `AvatarController.ResetAnimations`, `BodyAnimator`. |
+| El prefab de zombi usa `CullUpdateTransforms`; `ResetAnimations()` lo pasa a `AlwaysAnimate` solo tras un knockdown y lo deja así. `BodyAnimator` es del jugador local. | Bundle de Arlene (`m_CullingMode=1`); `EModelBase.DisableRagdoll()`. |
 | `UpdateWhenOffscreen` ya está desactivado en los SMR. | Bundle de Arlene; `m_UpdateWhenOffscreen = false`. |
 | LOD3 queda prácticamente inutilizado por el umbral 0.003. | `EntityAlive.PostInit`, LODGroup del prefab. |
 | Las físicas de entidades son consultas PhysX en el hilo principal. | `CharacterControllerKinematic`, KCC. |
-| La malla dinámica se genera en hilos, pero se copia a Unity con 2.500 µs/frame de presupuesto. | `GameManager`, `DynamicMesh*`. |
+| La malla dinámica se genera en hilos; la copia a Unity ocurre cada frame y puede vaciar hasta 9 chunks antes de mirar el tiempo. | `GameManager`, `ChunkManager`, `ChunkCluster`. |
 | El bug de prioridad de red es exclusivo del servidor multijugador y no explica el storm de instanciación. | `NetEntityDistribution.OnUpdateEntities`. |
 | `Resources.UnloadUnusedAssets` tardó 0 ms en las seis ejecuciones del log. | Log del 29/11. |
 
@@ -245,9 +245,9 @@ En single-player no hay clientes remotos que reciban esas posiciones, así que *
 | Hipótesis | Por qué es plausible | Cómo se comprueba |
 |---|---|---|
 | El equipo está limitado por GPU, no por CPU. | 1080p con RX 6600 y sombras off; el coste de skinning y overdraw puede pesar. | Bajar resolución a 720p y repetir; si los FPS no suben, es CPU. |
-| La animación/skinning de 12 zombis con `AlwaysAnimate` consume CPU de forma apreciable. | 74 huesos, hasta 3 SMR activos por zombi según LOD, animator siempre activo. | Perfilar `Animator`, `SkinnedMeshRenderer`, `AvatarZombieController.LateUpdate`; probar culling en un prototipo. |
-| Los ragdolls de las muertes producen picos. | 30 joints y 40 rigidbodies en el bundle; varias muertes a la vez. | Capturar picos de frame time al matar grupos; probar límite de ragdolls. |
-| La malla dinámica y la estabilidad de bloques cuestan durante el asedio. | 2.500 µs/frame de presupuesto; `BlockDamageAIBM=100`; base en land claim. | `pp` con y sin Dynamic Mesh; cronometrar `CopyChunksToUnity` y estabilidad. |
+| El Animator y los callbacks de ~30 zombis son el coste sostenido dominante en cliente. | 6 callbacks + `OnAnimatorMove` y ~14-15 llamadas nativas al Animator por zombi/frame. | Perfilar `Animator`, `SkinnedMeshRenderer`, `AvatarZombieController.LateUpdate`; comparar `CullUpdateTransforms` vs `CullCompletely` en un prototipo. |
+| Los ragdolls de las muertes producen picos. | 11 RB, 10 joints y 12 cápsulas por zombi; el cadáver dura ~10 s en BM. | Capturar picos de frame time al matar grupos; probar límite de ragdolls. |
+| La malla dinámica y la estabilidad de bloques cuestan durante el asedio. | Hasta 9 chunks sucios por llamada antes de mirar el tiempo; `BlockDamageAIBM=100`; Dynamic Mesh activo. | `pp` con y sin Dynamic Mesh; cronometrar `CopyChunksToUnity` y estabilidad. |
 | Algún mod añade parches por frame sobre entidades. | 26 mods, varios con Harmony; el caso ShockShader de Kitsune costaba 25 µs/zombi/frame. | `kperf` o un profiler de parches; bisección con copia del save. |
 | Hay picos de GC. | `ALLOC_TEMP_MAIN` con 26.934 overflows acumulados en el log; allocaciones en bucles de entidades. | `pp` atribuye picos a GC; `mem gc` y `mem log`. |
 | El cuello está en un solo hilo de Unity/PhysX. | El juego es CPU-bound en un hilo principal; PhysX y animación comparten frame. | `perf record` + `pp`; comparar CPU total vs frame time. |
@@ -335,7 +335,7 @@ Con 12 zombis (y sin otras entidades compitiendo por las 20 posiciones), todos r
 
 `RootMotion = true` significa que el desplazamiento de los zombis sale de la animación. `CullUpdateTransforms` desactiva retargeting, IK y escritura de transforms cuando el renderer no es visible; `CullCompletely` detiene todo. Si se aplica sin más, los zombis lejanos pueden dejar de avanzar o de sincronizar su posición. Opciones a prototipar:
 
-- Mantener `AlwaysAnimate` para zombis con root motion y aplicar culling solo a cadáveres o a zombis ya inmóviles.
+- No forzar `AlwaysAnimate`: el prefab ya usa `CullUpdateTransforms`. Hay que evitar que `ResetAnimations()` deje a los zombis en `AlwaysAnimate` tras un knockdown, y probar `CullUpdateTransforms`/`CullCompletely` solo en cliente remoto, nunca en el servidor que necesita el root motion.
 - Sustituir el root motion por movimiento de código en la distancia; es un cambio profundo y arriesgado.
 - Bajar la frecuencia de actualización del Animator sin cambiar el culling; Unity no expone un «update rate» por Animator, así que requeriría desactivar/reactivar o un sistema propio.
 - Medir primero cuánto cuesta realmente el Animator; si es pequeño, no merece la pena.
@@ -352,7 +352,7 @@ La Luna de Sangre combina tres cosas que no ocurren en una noche normal:
 - Una base en land claim, donde Dynamic Mesh sí regenera.
 - Ragdolls y partículas de muerte.
 
-El presupuesto de 2.500 µs/frame para copiar chunks a Unity [C] es una fracción significativa de un frame de 16,7 ms. Si el asedio genera regeneraciones cada pocos frames, el coste puede aparecer como tirones intermitentes, no como una caída constante. La solución de SteadyFrame (suavizar estabilidad) [E] apunta a este mismo sistema. Es una hipótesis fuerte, pero necesita medición: `pp` con Dynamic Mesh on/off y correlación de picos con `CopyChunksToUnity`.
+La copia de chunks a Unity ocurre cada frame y puede vaciar hasta 9 chunks sucios de la lista 3×3 antes de comprobar el tiempo, así que los 2.500 µs no son un techo duro. Si el asedio genera regeneraciones cada pocos frames, el coste puede aparecer como tirones intermitentes, no como una caída constante. La solución de SteadyFrame (suavizar estabilidad) [E] apunta a este mismo sistema. Es una hipótesis fuerte, pero necesita medición: `pp` con Dynamic Mesh on/off y correlación de picos con `CopyChunksToUnity`.
 
 ### 6.5 GC y allocaciones
 
@@ -640,16 +640,16 @@ La primera pasada midió el *tick* de entidades (20 Hz), pero no el trabajo que 
 
 | Coste | Frecuencia | Evidencia | Comentario |
 |---|---|---|---|
-| `Entity.Update` (transform, chunk observer, audio) | Cada frame | `Entity.cs:790`; `updateTransform`, `movableChunkObserver.SetPosition` | Cada zombi actualiza su posición y su observador de chunks aunque no se vea. |
+| `Entity.Update` (transform, chunk observer, audio) | Cada frame | `Entity.cs:790`; `updateTransform`, `movableChunkObserver.SetPosition` | En servidor, cada zombi actualiza su posición y su observador de chunks; el cliente remoto no actualiza el observador. |
 | `EntityAlive.Update` (tags, MinEvents, progresión, fade) | Cada frame | `EntityAlive.cs:3818`; `Progression.Update` en `Progression.cs:190` | `Progression.Update` llama a `Buffs.SetCustomVar("_expdeficit")` cada frame; es un `TryGetValue` por entidad. |
-| Animator de zombi | Cada frame | `AlwaysAnimate` en `AvatarController.ResetAnimations` | El estado de animación se evalúa aunque el zombi esté fuera de cámara. |
+| Animator de zombi | Cada frame | Prefab con `CullUpdateTransforms`; `ResetAnimations()` pasa a `AlwaysAnimate` tras knockdown | El estado se evalúa siempre; tras un knockdown deja de culling hasta que muere. |
 | `AvatarZombieController.LateUpdate` | Cada frame | 3-4 × `GetCurrentAnimatorStateInfo`, partículas de manos, muerte | Se ejecuta si el Animator está activo; no retorna por `!isVisible`. |
 | `EModelBase.SetFade` | Cada frame mientras hay fade | `EModelBase.cs:1854`: `GetComponentsInChildren`, `renderer.material`, `shader.name.Contains` | `renderer.material` puede instanciar materiales; el fade dura ~1 s al cruzar 90 m. En BM a 40 m no suele activarse. |
 | `World.SetEntitiesVisibleNearToLocalPlayer` | 20 Hz | Recorre todas las entidades y llama `VisiblityCheck` | Barato con pocas entidades; escala con el total. |
 | `World.EntityActivityUpdate` | 20 Hz | `GetClosestPlayer`, sort por jugador, `JiggleOn`, `ClothSimOn` | Con 12 entidades todas reciben escala 1.0. |
-| `GameManager` copia chunks a Unity | Cada frame, tope 2.500 µs | `GameManager.cs:1504` | En CPU débil cada chunk tarda más y el presupuesto se consume antes. |
+| `GameManager` copia chunks a Unity | Cada frame | `GameManager.cs:1504`; `ChunkManager.cs:604-613` | Puede vaciar hasta 9 chunks sucios de la lista 3×3 antes de comprobar el tiempo; no es un techo duro. |
 | KCC / PhysX por entidad | 20 Hz + ragdolls | `CharacterControllerKinematic`, `KinematicCharacterMotor` | Consultas main-thread; los ragdolls añaden joints/rígidos. |
-| Partículas de muerte/gibs | Al morir | 86 `ParticleSystem` en el bundle de Arlene | Picos puntuales, no sostenidos. |
+| Partículas de muerte/gibs | Al morir | 86 `ParticleSystem` en gibs/desmembramiento del bundle, no en el zombi vivo | Picos puntuales, no sostenidos. |
 
 **Lectura:** la primera pasada concluyó «12 zombis no son el problema» mirando solo el tick. Eso era incompleto: hay un coste fijo por frame por entidad, y una CPU débil lo paga antes. Pero en la BM de 5,9 FPS ni siquiera había zombis: el coste dominante era la instanciación. El orden correcto es **primero la cola, luego este trabajo por frame**; no al revés.
 
@@ -664,3 +664,18 @@ La investigación de la cadena de assets ([ticket 01](../.scratch/bloodmoon-perf
 - **Precargar no elimina el coste por instancia:** `Instantiate`, `AddComponent`, `Init`, ragdoll, colliders y `PostInit` siguen ejecutándose por entidad. P1 mueve el pico; no lo quita.
 
 Esto no invalida el diagnóstico del cliente, pero obliga a que el mod tenga dos rutas: P0 en el cliente y P1-P3 en el dedicado.
+
+### 13.9 Corrección P5: qué cuesta un zombi visible
+
+La investigación del paquete visual ([ticket 07](../.scratch/bloodmoon-perf/issues/07-p5-coste-visual.md)) corrige varias afirmaciones de las secciones 3 y 4:
+
+- **El techo por cliente no es 96.** Las parties se fusionan a 80 m y el cupo es `min(30, 12 × miembros)`. Con 8 jugadores juntos, 30 vivos por cliente; separados, 96 en total del servidor.
+- **El prefab no está en `AlwaysAnimate`.** `ZArlene` trae `CullUpdateTransforms`; `ResetAnimations()` solo lo pasa a `AlwaysAnimate` tras un knockdown, y así queda el resto de su vida. `BodyAnimator` es del jugador local, no de los zombis.
+- **Coste sostenido por zombi:** 6 callbacks `MonoBehaviour` + `OnAnimatorMove` y ~14-15 llamadas nativas al Animator por frame (4+4 `GetCurrentAnimatorStateInfo`, 2 `SetLayerWeight`, setters, `IsInTransition`). En LOD2: 2 draw calls, ~3.400 triángulos, ~5.400 vértices. Con 30 zombis: ~420-450 llamadas nativas/frame, ~60 draw calls y ~102.000 triángulos. El skinning está en GPU.
+- **Ragdoll por zombi:** 11 `Rigidbody`, 10 `CharacterJoint`, 12 `CapsuleCollider`; en BM el cadáver dura ~10 s, no 30. Las muertes agrupadas son el pico de PhysX más plausible.
+- **`CopyChunksToUnity` no tiene un techo duro de 2.500 µs:** puede vaciar hasta 9 chunks sucios de la lista 3×3 antes de comprobar el tiempo. `DynamicMeshManager` tiene su propio `Update()`; `dmsConductor` es Dynamic Music System, no Dynamic Mesh. El camino síncrono `CreateOpaqueMeshSync` ignora el presupuesto de 2 ms.
+- **GC:** no se encontró allocación gestionada por zombi/frame. Las allocaciones conocidas son el `Sort` de `EntityActivityUpdate` (20 Hz), los clones de material de `SetFade` (~1 s al aparecer) y el array de `GetComponentsInChildren` de `SetVisible` (al cambiar visibilidad). `ALLOC_TEMP_MAIN` es allocator nativo, no heap GC.
+
+Hipótesis P5 priorizadas: H1, Animator + callbacks de ~30 zombis como coste sostenido; H2, ragdolls agrupados como picos; H3, `AlwaysAnimate` acumulado tras knockdowns; H4, daño a bloques → `CopyChunksToUnity`; H5, LOD/SMR con poco recorrido; H6, GC no principal; H7, cliente CPU-bound.
+
+Banco propuesto: dedicado + 1 cliente, `BloodMoonEnemyCount = 30` (un jugador → cupo 30), escalones 12/24/30, `pp`, 720p vs 1080p, mirar horda vs suelo, Dynamic Mesh y `BlockDamageAIBM` A/B. El root motion obliga a no culling en el servidor: el servidor necesita el Animator para mover a los zombis; el culling solo puede aplicarse al cliente remoto.

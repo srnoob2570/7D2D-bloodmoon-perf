@@ -105,3 +105,7 @@ La instrumentación (contadores de `Update`, `readyButBlocked`, `GetEntity` pend
 - Precarga de assets (P1).
 - Pooling de entidades (fuera del mapa).
 - Límite de creaciones pendientes (P3) y gobernador (P4).
+
+## Comments
+
+**2026-11-30 — Enmienda por P3.** `EnsureEntity` deja de completar: P3 concentra toda finalización en `Update` para que el presupuesto de 2 ms no se pueda saltar desde `World.GetEntity`. Se mantiene que no espera y que no fuerza cargas síncronas. El resto de P0 sigue vigente. Detalle en `issues/05-p3-limites-pendientes.md`.

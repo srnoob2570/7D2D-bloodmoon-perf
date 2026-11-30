@@ -128,3 +128,7 @@ El protocolo completo, los umbrales numéricos de burst y de crecimiento de cola
 ### Enmienda a P0
 
 P0 decidió que `EnsureEntity` completa si el handle ya cargó. P3 lo sustituye: `EnsureEntity` no completa nunca; `Update` es el único punto de finalización y aplica el presupuesto. Sin esta enmienda, `World.GetEntity` podría completar entidades al margen del presupuesto durante la tormenta de paquetes. El resto de P0 (sin esperas, sin cargas síncronas, FIFO relajado, ids y paquetes) sigue vigente.
+
+## Comments
+
+- **P4 resuelto (ticket «Diseñar el gobernador P4 y sus límites»):** se eligió la opción de reparto por tipo, no la adaptación del presupuesto ni la reducción de spawns. Es un round-robin opt-in por categoría funcional, con un completion por turno y el presupuesto fijo de P3. P3 sigue siendo el FIFO global por defecto; el criterio «FIFO» de este ticket aplica a P3 solo. P4 no cambia `EnsureEntity` ni la integridad.

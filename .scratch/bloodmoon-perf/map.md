@@ -10,7 +10,7 @@ Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que
 - **Evidencia:** `docs/investigacion-tecnica.md` §13; log `output_log_client__2026-11-29__21-23-00.txt`.
 - **Modo:** planificación. Este mapa decide; no implementa.
 - **Distribución:** solo cliente; el paquete es inerte en dedicado. P0 es del cliente (cola FIFO). P1-P3 se plantearon para el dedicado (carga síncrona, colas y límites de spawn), pero el síntoma que se persigue es el FPS del cliente y un dedicado no tiene FPS: **P1 queda aparcado hasta medir P0** y fuera de este mapa; P2 se disolvió en P3, que absorbe prioridad y anti-starvation; **P3 se decidió en cliente** (presupuesto de finalización), no en el dedicado. P4 es una capa opt-in de cliente (round-robin por categoría) que solo reordena el trabajo de finalización; no reduce spawns, IA ni cantidad. P5 en cliente y host/SP, con la parte agresiva solo en remotos. **09:** un solo DLL (`BloodMoonPerf`) con detección de rol; el dedicado no parchea nada y el servidor no es requisito de instalación.
-- **Release:** una sola con P0-P5 (P2 disuelto en P3). P6/P7 quedan bloqueados hasta cerrar la release base.
+- **Release:** una sola con P0-P5 (P2 disuelto en P3). P6/P7 quedan desbloqueados tras el plan de release (11) y no entran en 1.0.0.
 - **Compatibilidad:** mejor esfuerzo, con matriz de pruebas contra los 26 mods; los conflictos se documentan.
 - **Verificación:** BM de 8 jugadores con CPU real y banco con CPU limitada (`taskset`); capturas `pp` y contadores de sync loads, `Zom`, `Ent`, `inst` y cola.
 - **Regla:** un ticket por sesión, salvo research; reclamar antes de trabajar.
@@ -27,11 +27,11 @@ Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que
 - **Seleccionar el paquete visual P5 (grilling):** P5 es opt-in por niveles 0-3 (ragdoll → animación remota → cosmético local), apagado por defecto. Agresivo solo en remotos; host/SP recibe ragdoll y cosmético, nunca el Animator local. LOD/SMR, CopyChunks y GC quedan fuera; barra de 10% en 1% low o 25% menos picos. Detalle en `issues/08-p5-paquete-visual.md`.
 - **Definir arquitectura cliente/servidor y empaquetado (grilling):** release de efecto solo cliente; un DLL (`BloodMoonPerf`) con detección de rol, dos familias fail-closed (`Queue` para P0/P3/P4, `Visual` para P5), config XML local sin sync y degradación por target ante updates del juego. El dedicado queda vanilla en pruebas; P1 fuera. Detalle en `issues/09-arquitectura-cliente-servidor.md`.
 - **Definir criterios de aceptación y protocolo de medición (grilling):** dos niveles (banco con CPU limitada como filtro; BM real de 7-8 jugadores como gate de release); 1% low ≥30 FPS, 0,1% low ≥15 FPS y frame máximo ≤100 ms; 3 pasadas por brazo con save restaurado; 26 mods para rendimiento y vanilla solo para compatibilidad; control de capa = mismo DLL con la capa off; `inst` acotado en BM y retención post-BM observar-only. Protocolo en `docs/protocolo-medicion.md`; detalle en `issues/10-criterios-medicion.md`.
+- **[Definir el plan de release única P0-P5](issues/11-plan-release.md) (11, grilling):** release 1.0.0 = un zip y un DLL con P0-P5; defaults publicados = ganadores medidos (P0 on, P3 si pasa, P4 off, P5 nivel más alto); capa fallida apagada sin claim; gate de BM real obligatorio; rollback por config/carpeta con saves intactos; docs README + release-1.0 + CHANGELOG.
 
 ## Not yet specified
 
-- **Matriz de compatibilidad:** el protocolo fija el método (26 mods, vanilla y bisección); falta ejecutarla y documentar los conflictos.
-- **Retención de instancias:** `inst` quedó en ~1.298 con 12 entidades tras la BM; el protocolo la deja observar-only; puede ser un leak separado de la cola.
+_Nada pendiente de especificar: el frente son P6/P7, ya ticketados._
 
 ## Out of scope
 
@@ -40,4 +40,5 @@ Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que
 - Rediseño de la IA o del gameplay; solo rendimiento y estabilidad.
 - Reducir la cantidad de zombis, la tasa de spawns, la distancia o la IA: P4 solo reordena; un freno de carga opt-in sería otro ticket.
 - **P1 (precarga de assets):** aparcado hasta medir P0; el dedicado no tiene cola async y no mueve el FPS del cliente. Ticket [03](issues/03-p1-precarga.md) cerrado; vuelve como esfuerzo nuevo si la medición lo justifica.
-- **Ejecutar la campaña de medición:** acceso al servidor de 8 jugadores, calendario, capturas y análisis; es post-mapa. El protocolo queda listo en `docs/protocolo-medicion.md`.
+- **Ejecutar la campaña de medición y la matriz de 26 mods:** acceso al servidor de 8 jugadores, calendario, capturas, compatibilidad y análisis; es post-mapa. El protocolo y el plan de release quedan listos.
+- **Investigar la retención de instancias:** `inst` quedó en ~1.298 con 12 entidades tras la BM; observar-only en 1.0.0, vuelve como esfuerzo nuevo si la BM muestra crecimiento.

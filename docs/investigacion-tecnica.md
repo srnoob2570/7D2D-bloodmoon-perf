@@ -213,8 +213,8 @@ En single-player no hay clientes remotos que reciban esas posiciones, así que *
 | Hecho | Evidencia |
 |---|---|
 | El límite de `BloodMoonEnemyCount = 12` es **por jugador**; con 7-8 jugadores el potencial es 84-96, no 12. | `enemyActiveMax = min(30, 12 * partyMembers)`; `Ply: 8` en el log de BM. |
-| En la BM del 29/11 el cliente cayó a 5,9 FPS con **0 zombis vivos**, 780 spawns forzados y 711 cargas síncronas. | Log 21:23, ventana 23:33-00:17; `Zom: 0`; `force spawning pending entity`; `loaded again sync`. |
-| `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si la primera carga no termina, las demás esperan. | `EntityAsyncManager.cs`: `TryPeek` + `break`. |
+| En la BM del 29/11 el cliente cayó a 5,9 FPS con **0 zombis vivos**, 780 spawns forzados y 711 cargas síncronas de Resources (mínimo: las de Addressables no se registran). | Log 21:23, ventana 23:33-00:17; `Zom: 0`; `force spawning pending entity`; `loaded again sync`. |
+| En el cliente, `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si la primera carga no termina, las demás esperan. | `EntityAsyncManager.cs`: `TryPeek` + `break`. |
 | `World.GetEntity` fuerza `EnsureEntity`; si la entidad está pendiente, `WaitForComplete` cae a carga síncrona. | `World.cs:2821`; `EntityAsyncManager.EnsureEntity`; `LoadManager.cs:293`. |
 | En la BM analizada, 235 loot containers y 127 falling blocks también estaban pendientes; no era solo un problema de zombis. | Conteo de `force spawning pending entity` por tipo en la ventana de BM. |
 | `boot.config` ya tiene `gc-max-time-slice=3`, `gfx-enable-gfx-jobs=1` y `gfx-enable-native-gfx-jobs=1`. | `7DaysToDie_Data/boot.config`. |
@@ -652,3 +652,15 @@ La primera pasada midió el *tick* de entidades (20 Hz), pero no el trabajo que 
 | Partículas de muerte/gibs | Al morir | 86 `ParticleSystem` en el bundle de Arlene | Picos puntuales, no sostenidos. |
 
 **Lectura:** la primera pasada concluyó «12 zombis no son el problema» mirando solo el tick. Eso era incompleto: hay un coste fijo por frame por entidad, y una CPU débil lo paga antes. Pero en la BM de 5,9 FPS ni siquiera había zombis: el coste dominante era la instanciación. El orden correcto es **primero la cola, luego este trabajo por frame**; no al revés.
+
+### 13.8 Corrección de alcance: cliente y dedicado no cargan igual
+
+La investigación de la cadena de assets ([ticket 01](../.scratch/bloodmoon-perf/issues/01-carga-assets-dedicado.md)) corrige una generalización de las secciones anteriores:
+
+- **En servidor dedicado no hay pipeline asíncrono de assets.** `LoadManager.AddTask` ejecuta `LoadSync()` para cualquier tarea (`LoadManager.cs:1232-1240`), y los spawns de BM, loot, ítems y falling blocks usan `EntityFactory.CreateEntity`, que es síncrono (`EntityFactory.cs:466-471`). El problema del dedicado es carga + instanciación dentro del tick, no la cola FIFO.
+- **La cola FIFO de `EntityAsyncManager` es del cliente.** Los paquetes de spawn usan `CreateEntityAsync` y `EnsureEntity` puede forzar la carga síncrona. P0 es una corrección de cliente; P1-P3 son del dedicado.
+- **El prefab de zombi no es el asset caro.** `Prefabs/prefabEntityZ` tiene 3 GameObjects; la malla del personaje está en bundles de 10–42 MB. La BM observada usó 47 clases, 33 mallas y 22 bundles que suman 508 MiB; loot suma 576 MiB.
+- **Las 711 cargas del log son un mínimo.** Solo cuentan las de `ResourceRequestTask`; `AddressableRequestTask.CompleteNow` no escribe warning, así que las esperas de mallas Addressables son silenciosas.
+- **Precargar no elimina el coste por instancia:** `Instantiate`, `AddComponent`, `Init`, ragdoll, colliders y `PostInit` siguen ejecutándose por entidad. P1 mueve el pico; no lo quita.
+
+Esto no invalida el diagnóstico del cliente, pero obliga a que el mod tenga dos rutas: P0 en el cliente y P1-P3 en el dedicado.

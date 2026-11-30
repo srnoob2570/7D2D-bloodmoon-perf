@@ -10,6 +10,7 @@ Blocked by: —
 
 Puntos a decidir:
 
+- **Alcance:** la cola FIFO es del cliente; el dedicado usa `EntityFactory.CreateEntity` síncrono y no pasa por `EntityAsyncManager` en los spawns de BM. Decidir si P0 se limita al cliente o si incluye un equivalente para el tick del servidor.
 - Procesar todos los handles listos con una cola auxiliar, una cola separada por tipo o una rotación de la cola, en lugar de mirar solo la cabeza.
 - Mantener o no el orden FIFO; qué garantías necesitan los IDs, `requestIdMap` y `netEntityPackageQueue`.
 - Qué hacer con `EnsureEntity` → `WaitForComplete` → `Resources.Load` síncrono: eliminarlo, limitarlo o dejarlo como último recurso.

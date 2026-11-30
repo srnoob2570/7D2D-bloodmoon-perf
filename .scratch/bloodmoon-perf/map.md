@@ -9,7 +9,7 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 - **Dominio:** 7 Days to Die V3.4.0 (b10), Unity 2022.3.62f2, Mono, servidor dedicado, 8 jugadores, EAC desactivado.
 - **Evidencia:** `docs/investigacion-tecnica.md` §13; log `output_log_client__2026-11-29__21-23-00.txt`.
 - **Modo:** planificación. Este mapa decide; no implementa.
-- **Distribución:** cliente + servidor. P0-P3 se instalan en el dedicado; P5 en los clientes.
+- **Distribución:** cliente + servidor. P0 es del cliente (cola FIFO); P1-P3 van en el dedicado (carga síncrona, colas y límites de spawn); P5 en los clientes. El mod se instala en ambos lados.
 - **Release:** una sola con P0-P5. P6/P7 quedan bloqueados hasta cerrar la release base.
 - **Compatibilidad:** mejor esfuerzo, con matriz de pruebas contra los 26 mods; los conflictos se documentan.
 - **Verificación:** BM de 8 jugadores y CPU limitada (`taskset`/`cpupower`), capturas `pp` y contadores de sync loads, `Zom`, `Ent`, `inst` y cola.
@@ -18,7 +18,7 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 
 ## Decisions so far
 
-<!-- Una línea por ticket cerrado; el detalle vive en su ticket. -->
+- **01 (research):** en dedicado no hay pipeline async: `LoadManager` fuerza `LoadSync` y los spawns de BM/loot/ítems usan `EntityFactory.CreateEntity` síncrono. La cola FIFO es del cliente. La malla de zombi pesa 508 MiB en 22 bundles; loot, 576 MiB; precargar no elimina el coste de `Instantiate`/`Init`. Detalle en `issues/01-carga-assets-dedicado.md` y `research/01-carga-assets-dedicado.md`.
 
 ## Not yet specified
 

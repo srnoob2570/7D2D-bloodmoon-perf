@@ -9,8 +9,8 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 - **Dominio:** 7 Days to Die V3.4.0 (b10), Unity 2022.3.62f2, Mono, servidor dedicado, 8 jugadores, EAC desactivado.
 - **Evidencia:** `docs/investigacion-tecnica.md` §13; log `output_log_client__2026-11-29__21-23-00.txt`.
 - **Modo:** planificación. Este mapa decide; no implementa.
-- **Distribución:** cliente + servidor. P0 es del cliente (cola FIFO). P1-P3 se plantearon para el dedicado (carga síncrona, colas y límites de spawn), pero el síntoma que se persigue es el FPS del cliente y un dedicado no tiene FPS: **P1 queda aparcado hasta medir P0** y P2/P3 quedan bajo revisión. P5 en los clientes. El mod se instala en ambos lados.
-- **Release:** una sola con P0-P5. P6/P7 quedan bloqueados hasta cerrar la release base.
+- **Distribución:** cliente + servidor. P0 es del cliente (cola FIFO). P1-P3 se plantearon para el dedicado (carga síncrona, colas y límites de spawn), pero el síntoma que se persigue es el FPS del cliente y un dedicado no tiene FPS: **P1 queda aparcado hasta medir P0**; P2 se disolvió en P3, que absorbe prioridad y anti-starvation. P5 en los clientes. El mod se instala en ambos lados.
+- **Release:** una sola con P0-P5 (P2 disuelto en P3). P6/P7 quedan bloqueados hasta cerrar la release base.
 - **Compatibilidad:** mejor esfuerzo, con matriz de pruebas contra los 26 mods; los conflictos se documentan.
 - **Verificación:** BM de 8 jugadores y CPU limitada (`taskset`/`cpupower`), capturas `pp` y contadores de sync loads, `Zom`, `Ent`, `inst` y cola.
 - **Regla:** un ticket por sesión, salvo research; reclamar antes de trabajar.
@@ -21,6 +21,7 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 - **01 (research):** en dedicado no hay pipeline async: `LoadManager` fuerza `LoadSync` y los spawns de BM/loot/ítems usan `EntityFactory.CreateEntity` síncrono. La cola FIFO es del cliente. La malla de zombi pesa 508 MiB en 22 bundles; loot, 576 MiB; precargar no elimina el coste de `Instantiate`/`Init`. Detalle en `issues/01-carga-assets-dedicado.md` y `research/01-carga-assets-dedicado.md`.
 - **07 (research):** con 8 jugadores juntos el cupo es 30 zombis por cliente, no 96; el prefab usa `CullUpdateTransforms` y solo pasa a `AlwaysAnimate` tras un knockdown. Coste sostenido: Animator + 6 callbacks por zombi/frame; picos: ragdolls (~10 s) y `CopyChunksToUnity`. P5 se mide después de P0-P3. Detalle en `issues/07-p5-coste-visual.md` y `research/07-p5-coste-visual.md`.
 - **02 (grilling):** P0 es solo cliente. `Update` drena y rota todos los handles listos (FIFO global relajado, sin tope por frame); `EnsureEntity` solo completa si ya cargó y nunca espera. Cero cargas síncronas forzadas desde `GetEntity`; ids y paquetes por entidad intactos. Detalle en `issues/02-p0-cola-instanciacion.md`.
+- **04 (grilling):** P2 no existe como decisión propia: sin tope por frame, separar o priorizar la cola no cambia el throughput, y el dedicado no tiene cola. Se disuelve en P3, que absorbe prioridad y anti-starvation. Detalle en `issues/04-p2-politica-colas.md`.
 
 ## Not yet specified
 

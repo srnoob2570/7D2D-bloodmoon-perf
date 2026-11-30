@@ -2,7 +2,7 @@
 
 ## Destination
 
-Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que elimine los tirones de la Luna de Sangre en la partida de 8 jugadores, cubriendo P0, P3-P5 y, tras la release base, P6 (condicionado a la sonda LOD3) y P7. P1 queda fuera hasta medir P0. El mapa termina con las decisiones cerradas, los criterios de aceptación y el plan de release; no con código.
+Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que elimine los tirones de la Luna de Sangre en la partida de 8 jugadores, cubriendo P0, P3-P5 y, tras la release base, P6 (condicionado a la sonda LOD3). P1 y P7 quedan fuera del mapa. El mapa termina con las decisiones cerradas, los criterios de aceptación y el plan de release; no con código.
 
 ## Notes
 
@@ -10,7 +10,7 @@ Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que
 - **Evidencia:** `docs/investigacion-tecnica.md` §13; log `output_log_client__2026-11-29__21-23-00.txt`.
 - **Modo:** planificación. Este mapa decide; no implementa.
 - **Distribución:** solo cliente; el paquete es inerte en dedicado. P0 es del cliente (cola FIFO). P1-P3 se plantearon para el dedicado (carga síncrona, colas y límites de spawn), pero el síntoma que se persigue es el FPS del cliente y un dedicado no tiene FPS: **P1 queda aparcado hasta medir P0** y fuera de este mapa; P2 se disolvió en P3, que absorbe prioridad y anti-starvation; **P3 se decidió en cliente** (presupuesto de finalización), no en el dedicado. P4 es una capa opt-in de cliente (round-robin por categoría) que solo reordena el trabajo de finalización; no reduce spawns, IA ni cantidad. P5 en cliente y host/SP, con la parte agresiva solo en remotos. **09:** un solo DLL (`BloodMoonPerf`) con detección de rol; el dedicado no parchea nada y el servidor no es requisito de instalación.
-- **Release:** una sola con P0-P5 (P2 disuelto en P3). P6/P7 quedan desbloqueados tras el plan de release (11) y no entran en 1.0.0.
+- **Release:** una sola con P0-P5 (P2 disuelto en P3). P6 queda desbloqueado tras el plan de release (11) y no entra en 1.0.0; P7 se cerró fuera de alcance.
 - **Compatibilidad:** mejor esfuerzo, con matriz de pruebas contra los 26 mods; los conflictos se documentan.
 - **Verificación:** BM de 8 jugadores con CPU real y banco con CPU limitada (`taskset`); capturas `pp` y contadores de sync loads, `Zom`, `Ent`, `inst` y cola.
 - **Regla:** un ticket por sesión, salvo research; reclamar antes de trabajar.
@@ -32,7 +32,7 @@ Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que
 
 ## Not yet specified
 
-_Nada pendiente de especificar: el frente son P6/P7, ya ticketados._
+_Nada pendiente de especificar: no quedan tickets abiertos._
 
 ## Out of scope
 
@@ -41,5 +41,6 @@ _Nada pendiente de especificar: el frente son P6/P7, ya ticketados._
 - Rediseño de la IA o del gameplay; solo rendimiento y estabilidad.
 - Reducir la cantidad de zombis, la tasa de spawns, la distancia o la IA: P4 solo reordena; un freno de carga opt-in sería otro ticket.
 - **P1 (precarga de assets):** aparcado hasta medir P0; el dedicado no tiene cola async y no mueve el FPS del cliente. Ticket [03](issues/03-p1-precarga.md) cerrado; vuelve como esfuerzo nuevo si la medición lo justifica.
+- **P7 (mapa/prefab):** no resuelve ningún problema de rendimiento; el banco del protocolo ya cubre la reproducción y el gate exige BM real de 7-8 jugadores. Ticket [13](issues/13-p7-mapa-prefab.md) cerrado; vuelve como esfuerzo nuevo si la BM real deja de ser accesible.
 - **Ejecutar la campaña de medición y la matriz de 26 mods:** acceso al servidor de 8 jugadores, calendario, capturas, compatibilidad y análisis; es post-mapa. El protocolo y el plan de release quedan listos.
 - **Investigar la retención de instancias:** `inst` quedó en ~1.298 con 12 entidades tras la BM; observar-only en 1.0.0, vuelve como esfuerzo nuevo si la BM muestra crecimiento.

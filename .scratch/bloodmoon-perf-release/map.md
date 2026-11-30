@@ -19,6 +19,7 @@ Un handoff paso a paso, ejecutable por un agente en este repo, para implementar 
 ## Decisions so far
 
 - **03 (research):** scaffold viable y probado en esta máquina: `mcs` compila contra las DLLs de b10 y el dedicado cargó el DLL y ejecutó `InitMod` a los 1,49 s; `0_TFP_Harmony` aporta HarmonyX 2.13.0.0 y `Assembly-CSharp` es parcheable; `ModInfo.xml` V2, config en la raíz (no `Config/`), rol con `GameManager.IsDedicatedServer` y fail-closed por hash de `Assembly-CSharp.dll`. Detalle en [issues/03](issues/03-scaffold-build.md) y [research/03](research/03-scaffold-build.md).
+- **01 (research):** la cola vanilla es FIFO estricta de cabeza (`break` si la cabeza no carga), no "drena y rota"; `EnsureEntity` fuerza `WaitForComplete` y saca el id del mapa pero no de la cola; `TryComplete` marca completado antes de trabajar y no reintenta; no existe `CompleteNow` en el handle. b10 está publicizado (el ticket 09 lo daba por privado); `World.GetEntity` tiene 311 llamadas y 30 desreferencias inseguras; P3 "solo `Update` completa" no se cumple en host/SP por chunk/sleeper/apagado; `pp` no mide la cola. Detalle en [issues/01](issues/01-superficie-cola.md) y [research/01](research/01-superficie-cola.md).
 
 ## Not yet specified
 

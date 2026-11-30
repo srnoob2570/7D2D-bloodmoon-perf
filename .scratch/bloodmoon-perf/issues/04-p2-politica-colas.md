@@ -1,7 +1,7 @@
 # Diseñar la política de colas P2
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 02
 
 ## Question

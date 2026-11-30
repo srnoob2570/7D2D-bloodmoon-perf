@@ -132,3 +132,4 @@ P0 decidió que `EnsureEntity` completa si el handle ya cargó. P3 lo sustituye:
 ## Comments
 
 - **P4 resuelto (ticket «Diseñar el gobernador P4 y sus límites»):** se eligió la opción de reparto por tipo, no la adaptación del presupuesto ni la reducción de spawns. Es un round-robin opt-in por categoría funcional, con un completion por turno y el presupuesto fijo de P3. P3 sigue siendo el FIFO global por defecto; el criterio «FIFO» de este ticket aplica a P3 solo. P4 no cambia `EnsureEntity` ni la integridad.
+- **Actualización por arquitectura (09):** el dedicado queda inerte y no implementa contadores. La instrumentación de P3 es solo del cliente; la decisión de P3 no cambia, cambia el alcance de su entrega.

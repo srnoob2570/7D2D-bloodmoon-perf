@@ -2,14 +2,14 @@
 
 ## Destination
 
-Una release única del mod (cliente + servidor dedicado) que elimine los tirones de la Luna de Sangre en la partida de 8 jugadores, cubriendo P0-P7: primero la cola de instanciación y la carga de assets, después las optimizaciones de cliente, y al final assets y mapa/prefab. El mapa termina con las decisiones cerradas, los criterios de aceptación y el plan de release; no con código.
+Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que elimine los tirones de la Luna de Sangre en la partida de 8 jugadores, cubriendo P0, P3-P5 y, tras la release base, P6-P7. P1 queda fuera hasta medir P0. El mapa termina con las decisiones cerradas, los criterios de aceptación y el plan de release; no con código.
 
 ## Notes
 
 - **Dominio:** 7 Days to Die V3.4.0 (b10), Unity 2022.3.62f2, Mono, servidor dedicado, 8 jugadores, EAC desactivado.
 - **Evidencia:** `docs/investigacion-tecnica.md` §13; log `output_log_client__2026-11-29__21-23-00.txt`.
 - **Modo:** planificación. Este mapa decide; no implementa.
-- **Distribución:** cliente + servidor. P0 es del cliente (cola FIFO). P1-P3 se plantearon para el dedicado (carga síncrona, colas y límites de spawn), pero el síntoma que se persigue es el FPS del cliente y un dedicado no tiene FPS: **P1 queda aparcado hasta medir P0**; P2 se disolvió en P3, que absorbe prioridad y anti-starvation; **P3 se decidió en cliente** (presupuesto de finalización), no en el dedicado. P4 es una capa opt-in de cliente (round-robin por categoría) que solo reordena el trabajo de finalización; no reduce spawns, IA ni cantidad. P5 en cliente y host/SP, con la parte agresiva solo en remotos. El mod se instala en ambos lados.
+- **Distribución:** solo cliente; el paquete es inerte en dedicado. P0 es del cliente (cola FIFO). P1-P3 se plantearon para el dedicado (carga síncrona, colas y límites de spawn), pero el síntoma que se persigue es el FPS del cliente y un dedicado no tiene FPS: **P1 queda aparcado hasta medir P0** y fuera de este mapa; P2 se disolvió en P3, que absorbe prioridad y anti-starvation; **P3 se decidió en cliente** (presupuesto de finalización), no en el dedicado. P4 es una capa opt-in de cliente (round-robin por categoría) que solo reordena el trabajo de finalización; no reduce spawns, IA ni cantidad. P5 en cliente y host/SP, con la parte agresiva solo en remotos. **09:** un solo DLL (`BloodMoonPerf`) con detección de rol; el dedicado no parchea nada y el servidor no es requisito de instalación.
 - **Release:** una sola con P0-P5 (P2 disuelto en P3). P6/P7 quedan bloqueados hasta cerrar la release base.
 - **Compatibilidad:** mejor esfuerzo, con matriz de pruebas contra los 26 mods; los conflictos se documentan.
 - **Verificación:** BM de 8 jugadores y CPU limitada (`taskset`/`cpupower`), capturas `pp` y contadores de sync loads, `Zom`, `Ent`, `inst` y cola.
@@ -22,14 +22,13 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 - **07 (research):** con 8 jugadores juntos el cupo es 30 zombis por cliente, no 96; el prefab usa `CullUpdateTransforms` y solo pasa a `AlwaysAnimate` tras un knockdown. Coste sostenido: Animator + 6 callbacks por zombi/frame; picos: ragdolls (~10 s) y `CopyChunksToUnity`. P5 se mide después de P0-P3. Detalle en `issues/07-p5-coste-visual.md` y `research/07-p5-coste-visual.md`.
 - **02 (grilling):** P0 es solo cliente. `Update` drena y rota todos los handles listos (FIFO global relajado); `EnsureEntity` no espera; **P3 lo refina: tampoco completa, solo `Update` completa con presupuesto**. Cero cargas síncronas forzadas desde `GetEntity`; ids y paquetes por entidad intactos. Detalle en `issues/02-p0-cola-instanciacion.md`.
 - **04 (grilling):** P2 no existe como decisión propia: sin tope por frame, separar o priorizar la cola no cambia el throughput, y el dedicado no tiene cola. Se disuelve en P3, que absorbe prioridad y anti-starvation. Detalle en `issues/04-p2-politica-colas.md`.
-- **Diseñar los límites de creaciones pendientes P3 (grilling):** P3 es un presupuesto de finalización de 2 ms por frame, solo cliente, FIFO sobre handles listos y sin tope de pendientes. Se apaga por defecto hasta medir P0; el dedicado solo expone contadores. `EnsureEntity` deja de completar: todo pasa por `Update`. P4 queda como capa opt-in de fairness por categoría. Detalle en `issues/05-p3-limites-pendientes.md`.
+- **Diseñar los límites de creaciones pendientes P3 (grilling):** P3 es un presupuesto de finalización de 2 ms por frame, solo cliente, FIFO sobre handles listos y sin tope de pendientes. Se apaga por defecto hasta medir P0; el dedicado queda inerte y sin contadores (actualizado por 09). `EnsureEntity` deja de completar: todo pasa por `Update`. P4 queda como capa opt-in de fairness por categoría. Detalle en `issues/05-p3-limites-pendientes.md`.
 - **Diseñar el gobernador P4 y sus límites (grilling):** P4 es opt-in, solo cliente, y reparte el presupuesto de P3 entre cinco categorías funcionales (zombi, loot, falling block, ítem, other/unknown) con round-robin estático y un completion por turno; no toca spawns, IA ni cantidad. Exige P3 y se apaga por defecto; sin mejora de FPS se entrega apagado y sin claim. Detalle en `issues/06-p4-gobernador.md`.
 - **Seleccionar el paquete visual P5 (grilling):** P5 es opt-in por niveles 0-3 (ragdoll → animación remota → cosmético local), apagado por defecto. Agresivo solo en remotos; host/SP recibe ragdoll y cosmético, nunca el Animator local. LOD/SMR, CopyChunks y GC quedan fuera; barra de 10% en 1% low o 25% menos picos. Detalle en `issues/08-p5-paquete-visual.md`.
+- **Definir arquitectura cliente/servidor y empaquetado (grilling):** release de efecto solo cliente; un DLL (`BloodMoonPerf`) con detección de rol, dos familias fail-closed (`Queue` para P0/P3/P4, `Visual` para P5), config XML local sin sync y degradación por target ante updates del juego. El dedicado queda vanilla en pruebas; P1 fuera. Detalle en `issues/09-arquitectura-cliente-servidor.md`.
 
 ## Not yet specified
 
-- **P6 (assets):** qué mallas, texturas o huesos exactos; pipeline de bundles con Unity 2022.3.62f2; compatibilidad de shaders; presupuesto de memoria.
-- **P7 (mapa/prefab):** qué significa en este proyecto (mundo, base o prefab de prueba) y qué problema resuelve.
 - **Matriz de compatibilidad:** no hay todavía lista de conflictos con los 26 mods.
 - **Banco de pruebas:** acceso al servidor de 8 jugadores, save de prueba y automatización de capturas.
 - **Retención de instancias:** `inst` quedó en ~1.298 con 12 entidades tras la BM; puede ser un leak separado de la cola.
@@ -40,3 +39,4 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 - Consolas y cualquier bypass de EAC; el servidor propio ya tiene EAC desactivado.
 - Rediseño de la IA o del gameplay; solo rendimiento y estabilidad.
 - Reducir la cantidad de zombis, la tasa de spawns, la distancia o la IA: P4 solo reordena; un freno de carga opt-in sería otro ticket.
+- **P1 (precarga de assets):** aparcado hasta medir P0; el dedicado no tiene cola async y no mueve el FPS del cliente. Ticket [03](issues/03-p1-precarga.md) cerrado; vuelve como esfuerzo nuevo si la medición lo justifica.

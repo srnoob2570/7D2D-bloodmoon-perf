@@ -2,7 +2,7 @@
 
 Type: grilling
 Status: open
-Blocked by: 02, 03, 04, 05, 06, 08, 09, 10
+Blocked by: 10
 
 ## Question
 
@@ -12,7 +12,7 @@ Puntos a decidir:
 
 - Feature flags por optimización y orden de activación; qué se puede desactivar sin reinstalar.
 - Rollback y compatibilidad con saves; qué pasa si el servidor y el cliente tienen versiones distintas.
-- Estrategia de pruebas: primero P0, luego P1, luego el resto, aunque la release sea única.
+- Estrategia de pruebas: primero P0, luego P3/P4 y P5, aunque la release sea única. P1 queda fuera (ticket 03 cerrado).
 - Documentación de configuración, límites conocidos y conflictos con mods.
 - Criterio para no publicar si una optimización no supera su medición.
 - Qué significa "release única" en la práctica: un solo paquete, no un solo interruptor.

@@ -1,7 +1,7 @@
 # Diseñar la precarga P1 de assets
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: — (medición post-P0; fuera del mapa)
 
 ## Question
@@ -20,7 +20,7 @@ Entregar: lista de assets, momento, presupuesto, fallback y métricas. No implem
 
 ## Comments
 
-**2026-11-30 — Aparcado por alcance.** El usuario aclaró que las caídas de FPS son del cliente y que el dedicado no tiene FPS que caigan. P0 ya ataca la causa confirmada del cliente (711 cargas `Resources.Load` síncronas forzadas por `EnsureEntity`). La precarga en dedicado no mueve el FPS del cliente, y la precarga en cliente es especulativa hasta medir P0. El ticket no se resuelve: queda abierto y bloqueado por la medición post-P0.
+**2026-11-30 — Aparcado por alcance.** El usuario aclaró que las caídas de FPS son del cliente y que el dedicado no tiene FPS que caigan. P0 ya ataca la causa confirmada del cliente (711 cargas `Resources.Load` síncronas forzadas por `EnsureEntity`). La precarga en dedicado no mueve el FPS del cliente, y la precarga en cliente es especulativa hasta medir P0. El ticket se cerró como fuera de alcance el 2026-11-30 (ver Answer).
 
 Decisiones tomadas en la sesión, válidas solo si se reabre con alcance cliente:
 
@@ -33,3 +33,7 @@ Decisiones tomadas en la sesión, válidas solo si se reabre con alcance cliente
 - Handles: retener hasta terminar la BM; liberar después y al descargar el mundo; recalentar al acercarse la siguiente BM.
 - Métricas: tiempo de `CreateEntity`/`CompleteEntity` por clase (primer spawn vs siguientes, p95), cero cargas de bundles precargados en BM, RSS máximo, p99 del tick y cero entidades perdidas. Protocolo completo en el ticket 10.
 - Invariantes: nunca `LoadManager.LoadAsset` en el tick, nunca tocar `EntityAsyncManager`, `Resources.Load` para prefabs y claves `@:` exactas para mallas.
+
+## Answer
+
+**Fuera de alcance de este mapa.** P1 queda aparcado hasta medir P0: el dedicado no tiene cola async y la precarga no mueve el FPS del cliente. Las decisiones de la sesión anterior quedan como referencia si se reabre como esfuerzo nuevo. No se implementa.

@@ -1,7 +1,7 @@
 # Diseñar los límites de creaciones pendientes P3
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 04
 
 ## Question

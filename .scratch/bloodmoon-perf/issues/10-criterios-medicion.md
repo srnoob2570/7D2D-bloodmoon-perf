@@ -1,7 +1,7 @@
 # Definir criterios de aceptación y protocolo de medición
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question

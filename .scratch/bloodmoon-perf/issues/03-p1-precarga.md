@@ -1,7 +1,7 @@
 # Diseñar la precarga P1 de assets
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question

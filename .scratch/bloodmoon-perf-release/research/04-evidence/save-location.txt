@@ -1,0 +1,25 @@
+# Ubicación del save del baseline — 2026-11-30
+
+== RemoteWorldInfo.xml (cache local del mapa)
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<RemoteWorldInfo gameName="chocolatitos" worldName="Zucoduza Valley" gameVersion="V.3.40.10" saveSize="524299764" />
+== hosts.txt
+181.209.200.110:26900
+
+== main.ttw en la máquina (>10 KB)
+# Los de Data/Worlds son cabeceras de mundo, no saves. El único save de partida es
+# Saves/Navezgane/My Game (mundo distinto, día 2).
+/home/srnoob/.local/share/7DaysToDie/Saves/Navezgane/My Game/main.ttw
+/home/srnoob/.local/share/Steam/steamapps/common/7 Days To Die/Data/Worlds/Pregen08k01/main.ttw
+/home/srnoob/.local/share/Steam/steamapps/common/7 Days To Die/Data/Worlds/Pregen08k02/main.ttw
+/home/srnoob/.local/share/Steam/steamapps/common/7 Days To Die/Data/Worlds/Pregen06k02/main.ttw
+/home/srnoob/.local/share/Steam/steamapps/common/7 Days To Die/Data/Worlds/Pregen06k01/main.ttw
+/home/srnoob/.local/share/Steam/steamapps/common/7 Days To Die/Data/Worlds/Navezgane/main.ttw
+
+== main.ttw del cache del mapa (header, no save)
+264 2026-11-14 22:34:55.709825596 -0500 /home/srnoob/.local/share/7DaysToDie/SavesLocal/63B3BF25A6606D4DAFBA82E7D64B2A5A/World/main.ttw
+
+== Directorios 'chocolatitos' encontrados: 0
+
+== Servidor remoto (TCP 26900), 2026-11-30 07:17 COT
+nc -zv 181.209.200.110 26900 -> succeeded

@@ -1,0 +1,15 @@
+# SandboxCode del banco y decodificación
+
+Original del save (GameStat.SandboxCode, 29/11):
+AAYBGHHAMJFZEGCFGDFANBBLEBVACVCBWNBZECACCCGCOHCXBDMKDBIDCIDDIDFIDGIDXJDNKFEDESPETG
+
+Banco (solo cambia BZE -> BZH; BM count 12 -> 32):
+AAYBGHHAMJFZEGCFGDFANBBLEBVACVCBWNBZHCACCCGCOHCXBDMKDBIDCIDDIDFIDGIDXJDNKFEDESPETG
+
+Minimal verificado (BMF 30, BMC 32, DNL 120; resto defaults):
+ABWNBZHCOH
+
+Grupos: BWN = opción 48 (BloodMoonFrequency), índice 13 = 30 días
+        BZH = opción 51 (BloodMoonEnemyCount), índice 7 = 32 enemigos
+        COH = opción 66 (DayNightLength), índice 7 = 120 minutos
+Efectivo en party de 1: min(30, 32*1) = 30.

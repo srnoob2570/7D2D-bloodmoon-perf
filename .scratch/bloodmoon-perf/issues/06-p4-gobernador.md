@@ -1,7 +1,7 @@
 # Diseñar el gobernador P4 y sus límites
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 05
 
 ## Question

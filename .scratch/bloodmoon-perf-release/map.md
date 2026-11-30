@@ -18,7 +18,7 @@ Un handoff paso a paso, ejecutable por un agente en este repo, para implementar 
 
 ## Decisions so far
 
-_Ninguna todavía._
+- **03 (research):** scaffold viable y probado en esta máquina: `mcs` compila contra las DLLs de b10 y el dedicado cargó el DLL y ejecutó `InitMod` a los 1,49 s; `0_TFP_Harmony` aporta HarmonyX 2.13.0.0 y `Assembly-CSharp` es parcheable; `ModInfo.xml` V2, config en la raíz (no `Config/`), rol con `GameManager.IsDedicatedServer` y fail-closed por hash de `Assembly-CSharp.dll`. Detalle en [issues/03](issues/03-scaffold-build.md) y [research/03](research/03-scaffold-build.md).
 
 ## Not yet specified
 

@@ -1,7 +1,8 @@
 # Diseñar la corrección P0 de la cola de instanciación
 
 Type: grilling
-Status: open
+Status: in-progress
+Assignee: srnoob
 Blocked by: —
 
 ## Question

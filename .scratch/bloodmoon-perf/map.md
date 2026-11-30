@@ -2,7 +2,7 @@
 
 ## Destination
 
-Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que elimine los tirones de la Luna de Sangre en la partida de 8 jugadores, cubriendo P0, P3-P5 y, tras la release base, P6-P7. P1 queda fuera hasta medir P0. El mapa termina con las decisiones cerradas, los criterios de aceptación y el plan de release; no con código.
+Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que elimine los tirones de la Luna de Sangre en la partida de 8 jugadores, cubriendo P0, P3-P5 y, tras la release base, P6 (condicionado a la sonda LOD3) y P7. P1 queda fuera hasta medir P0. El mapa termina con las decisiones cerradas, los criterios de aceptación y el plan de release; no con código.
 
 ## Notes
 
@@ -28,6 +28,7 @@ Una release única del mod (efecto solo cliente; paquete inerte en dedicado) que
 - **Definir arquitectura cliente/servidor y empaquetado (grilling):** release de efecto solo cliente; un DLL (`BloodMoonPerf`) con detección de rol, dos familias fail-closed (`Queue` para P0/P3/P4, `Visual` para P5), config XML local sin sync y degradación por target ante updates del juego. El dedicado queda vanilla en pruebas; P1 fuera. Detalle en `issues/09-arquitectura-cliente-servidor.md`.
 - **Definir criterios de aceptación y protocolo de medición (grilling):** dos niveles (banco con CPU limitada como filtro; BM real de 7-8 jugadores como gate de release); 1% low ≥30 FPS, 0,1% low ≥15 FPS y frame máximo ≤100 ms; 3 pasadas por brazo con save restaurado; 26 mods para rendimiento y vanilla solo para compatibilidad; control de capa = mismo DLL con la capa off; `inst` acotado en BM y retención post-BM observar-only. Protocolo en `docs/protocolo-medicion.md`; detalle en `issues/10-criterios-medicion.md`.
 - **[Definir el plan de release única P0-P5](issues/11-plan-release.md) (11, grilling):** release 1.0.0 = un zip y un DLL con P0-P5; defaults publicados = ganadores medidos (P0 on, P3 si pasa, P4 off, P5 nivel más alto); capa fallida apagada sin claim; gate de BM real obligatorio; rollback por config/carpeta con saves intactos; docs README + release-1.0 + CHANGELOG.
+- **[Definir el alcance de P6 (assets)](issues/12-p6-assets.md) (12, grilling):** P6 es condicional y empieza por una sonda runtime que sustituye el LOD2 por el LOD3 en todos los `LODGroup` de zombi (22 bundles de la BM, no solo Arlene). Si pasa rendimiento y visual a 16 m, se entrega el swap sin assets; si falla visual y hay permiso de TFP, bundle decimado ≤2.000 tris; si falla rendimiento, P6 se cierra. La memoria es restricción, no objetivo; barra P5 + pin a V3.4.0 b10.
 
 ## Not yet specified
 

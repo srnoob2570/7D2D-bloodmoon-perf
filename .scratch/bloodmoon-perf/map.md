@@ -20,6 +20,7 @@ Una release única del mod (cliente + servidor dedicado) que elimine los tirones
 
 - **01 (research):** en dedicado no hay pipeline async: `LoadManager` fuerza `LoadSync` y los spawns de BM/loot/ítems usan `EntityFactory.CreateEntity` síncrono. La cola FIFO es del cliente. La malla de zombi pesa 508 MiB en 22 bundles; loot, 576 MiB; precargar no elimina el coste de `Instantiate`/`Init`. Detalle en `issues/01-carga-assets-dedicado.md` y `research/01-carga-assets-dedicado.md`.
 - **07 (research):** con 8 jugadores juntos el cupo es 30 zombis por cliente, no 96; el prefab usa `CullUpdateTransforms` y solo pasa a `AlwaysAnimate` tras un knockdown. Coste sostenido: Animator + 6 callbacks por zombi/frame; picos: ragdolls (~10 s) y `CopyChunksToUnity`. P5 se mide después de P0-P3. Detalle en `issues/07-p5-coste-visual.md` y `research/07-p5-coste-visual.md`.
+- **02 (grilling):** P0 es solo cliente. `Update` drena y rota todos los handles listos (FIFO global relajado, sin tope por frame); `EnsureEntity` solo completa si ya cargó y nunca espera. Cero cargas síncronas forzadas desde `GetEntity`; ids y paquetes por entidad intactos. Detalle en `issues/02-p0-cola-instanciacion.md`.
 
 ## Not yet specified
 

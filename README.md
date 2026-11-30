@@ -2,7 +2,7 @@
 
 Investigación técnica de Fase 1 para reducir las caídas de FPS durante la Luna de Sangre en **7 Days to Die V3.4.0 (b10)**.
 
-**Estado:** Fase 1 cerrada. No hay código de mod todavía. Este repositorio contiene la investigación, el protocolo de medición y la hoja de ruta; la implementación y el diseño del mapa quedan fuera de esta etapa.
+**Estado:** Fase 1 en revisión (segunda pasada). No hay código de mod todavía. Este repositorio contiene la investigación, el protocolo de medición y la hoja de ruta; la implementación y el diseño del mapa quedan fuera de esta etapa.
 
 ## Documento principal
 
@@ -10,9 +10,10 @@ Investigación técnica de Fase 1 para reducir las caídas de FPS durante la Lun
 
 ## Resumen en una página
 
-- El juego ya reparte las actualizaciones de entidades y limita la IA por distancia. Con la configuración actual (**BloodMoonEnemyCount = 12**) el límite real es de **12 zombis simultáneos**, no 8: el `maxAlive="8"` que circula es el ejemplo comentado de `gamestages.xml`, mientras que las etapas altas usan `maxAlive="256"`.
-- A 12 zombis, el coste del tick de entidad y de la IA es pequeño en comparación con un frame de 16,7 ms. La causa de las caídas **no está identificada** y probablemente no sea «hay demasiados zombis».
-- Los sospechosos con evidencia de código son: animación/skinning con `AlwaysAnimate`, LODs poco agresivos, malla dinámica y daño a bloques, ragdolls al morir, parches de los 26 mods instalados y posibles picos de GC. Ninguno está confirmado como causa en esta partida.
+- **La primera pasada se quedó corta.** El límite de 12 zombis es **por jugador**, no total: en la sesión de Luna de Sangre del 29/11 con 7-8 jugadores, el cliente se quedó en **5,9 FPS con 0 zombis vivos**, 780 spawns forzados y 711 cargas de assets **síncronas** en el hilo principal.
+- El cuello de esa sesión no era la IA ni el tick de entidades: era la **cola de instanciación de entidades**. `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si esa carga no termina, todo lo demás espera. Cuando llega un paquete de red de una entidad posterior, el cliente la fuerza con `WaitForComplete` y cae a `Resources.Load` síncrono. En la BM analizada, los zombis nunca llegaron a aparecer (`Zom: 0`).
+- Casi la mitad del storm no era de zombis: **235 loot containers** y **127 falling blocks** pendientes en la misma ventana. Reducir solo zombis no habría arreglado el pico.
+- La hipótesis principal revisada es: **arreglar la cola FIFO / precargar assets / limitar el storm de entidades**, y solo después medir IA, animación y render. Sigue sin haber código de mod; el detalle y la evidencia están en la sección 13 del documento.
 - El juego incluye un capturador de rendimiento (`pp`) que registra frame time, 1% low, picos, atribución a GC y conteos de entidades. Es la primera herramienta a usar; no hace falta escribir un mod para el diagnóstico inicial.
 
 ## Medición rápida

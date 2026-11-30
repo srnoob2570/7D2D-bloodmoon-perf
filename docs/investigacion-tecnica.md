@@ -9,12 +9,12 @@
 
 ## 0. Resumen para decidir
 
-1. **No hay evidencia de que el número de zombis sea el problema principal en esta partida.** Con `BloodMoonEnemyCount = 12`, el límite efectivo es de 12 zombis simultáneos. El tick de entidad y la IA, medidos por terceros en órdenes de magnitud similares, no explican por sí solos un frame de 16,7 ms.
-2. **El `maxAlive="8"` que se repite en guías y comentarios no es el límite de las etapas altas.** Es el ejemplo comentado al principio de `gamestages.xml`; las etapas altas reales usan `maxAlive="256"`. El límite práctico es `min(maxAlive, BloodMoonEnemyCount) = 12`.
-3. **La causa real de las caídas no está identificada.** No se ha capturado todavía un frame de Luna de Sangre con datos de CPU/GPU. Cualquier propuesta que afirme saberlo sin medir es una hipótesis.
-4. **Los sospechosos con evidencia de código son otros:** animación/skinning forzados a `AlwaysAnimate`, LODs poco agresivos, malla dinámica y daño a bloques, ragdolls, parches de los 26 mods y picos de GC. Hay que medirlos en este equipo.
+1. **La primera pasada se quedó corta y esta segunda la corrige.** El límite de `BloodMoonEnemyCount = 12` es **por jugador**, no total. En la sesión de Luna de Sangre del 29/11 con 7-8 jugadores, el cliente se quedó en **5,9 FPS con 0 zombis vivos**, 780 spawns forzados y 711 cargas de assets síncronas.
+2. **El cuello principal de esa sesión no era la IA: era la instanciación de entidades.** `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si esa carga no termina, las demás esperan. Cuando llega un paquete de red de una entidad posterior, `World.GetEntity` fuerza `WaitForComplete` y el cliente cae a `Resources.Load` síncrono en el hilo principal. Los zombis de la BM nunca llegaron a aparecer (`Zom: 0`).
+3. **La BM no era solo zombis:** en la misma ventana había 235 `EntityLootContainer` y 127 `fallingBlock` pendientes, más ítems. Reducir únicamente el número de zombis no habría resuelto el pico. El límite de 12 por jugador con 8 jugadores son 96 potenciales; el `maxAlive="256"` de las etapas altas no es el límite.
+4. **La dirección revisada es:** arreglar la cola FIFO y la carga síncrona, precargar assets de entidades y limitar el storm de loot/falling blocks; después medir IA, animación y render. La evidencia está en la sección 13. [C]
 5. **El juego ya trae un capturador de rendimiento (`pp`)** con frame time, 1% low, picos, atribución a GC y conteos de entidades. Es la primera herramienta; no requiere escribir código.
-6. **Orden de trabajo:** medir → descartar → parchear solo lo confirmado. La optimización de assets (mallas, huesos, texturas) es la última opción por coste y riesgo, no la primera.
+6. **Orden de trabajo:** reproducir y medir el storm de instanciación → arreglar la cola → precargar/limitar → volver a medir IA y render. La optimización de assets (mallas, huesos, texturas) sigue siendo la última opción por coste y riesgo.
 
 ---
 
@@ -60,12 +60,13 @@ No incluye: escribir el mod, diseñar el mapa, elegir la arquitectura final del 
 | Límite de FPS | 60 |
 | Juego | V3.4.0 (b10), Unity 2022.3.62f2, Mono |
 | Mods | 26, incluidos `0_TFP_Harmony`, `Quartz`, `ZZZ_BEPoolLogger`, `Combat_Sandbox_FLTR`, `SilentTasks`, `IGP_Resources` (≈5 GB) y packs de assets |
-| Luna de Sangre | `BloodMoonEnemyCount = 12`, frecuencia 30 días, rango 0 |
+| Luna de Sangre | `BloodMoonEnemyCount = 12` **por jugador**; en la BM analizada, 7-8 jugadores; `BloodMoonDay = 120`, frecuencia 30, rango 0 |
 | Gráficos | Calidad 5; sombras, SSAO, SSR, oclusión y hierba desactivados; Dynamic Mesh activo, solo en land claim, distancia 1000; sin impostores |
+| Sesión BM analizada | Cliente con 7-8 jugadores; 5,9 FPS mínimos; `Zom: 0`; 780 spawns forzados y 711 cargas síncronas en 44 minutos |
 
 **Consecuencia inmediata:** el equipo es CPU-bound en 1080p según la guía de Tier1Settings citada por la comunidad [E], pero eso es una tendencia general, no una medición de esta partida. La RX 6600 y el Ryzen 5600G pueden perfectamente estar limitados por CPU de un solo hilo en un juego Unity con PhysX y animación en el hilo principal.
 
-**Dato que cambia el diagnóstico:** la partida tiene `BloodMoonEnemyCount = 12` y `GameStat.BloodMoonDay = 120`. En las etapas altas de `gamestages.xml`, `maxAlive` es 256; por tanto el límite efectivo es 12. No son 8 (el ejemplo comentado) ni 64 (el tope global `MaxSpawnedZombies`). [C]
+**Dato que cambia el diagnóstico:** la partida tiene `BloodMoonEnemyCount = 12` **por jugador** y `BloodMoonDay = 120`. En la sesión de BM del 29/11 había 7-8 jugadores, así que el potencial era de hasta 96 zombis, no 12. El `maxAlive="8"` es solo el ejemplo comentado de `gamestages.xml`; las etapas altas usan `maxAlive="256"`, y el límite práctico lo pone el cupo por jugador y la party. En esa sesión, además, **no llegó a haber ni un zombi vivo**: el cliente se quedó atascado instanciando entidades. [C]
 
 ---
 
@@ -187,11 +188,13 @@ La visibilidad de zombis se corta a 90 m (120 m apuntando). Por tanto **LOD3 no 
 - En cada intento de spawn: `num3 = min(partySpawner.maxAlive, enemyActiveMax)` y solo spawnnea si `zombies.Count < num3`.
 - `partySpawner.maxAlive` sale del `spawnGroup` de `gamestages.xml`.
 
-Con `BloodMoonEnemyCount = 12` y un jugador: `enemyActiveMax = 12`. En una etapa alta, `maxAlive = 256`, así que `num3 = 12`. **El límite real es 12 zombis vivos a la vez.** [C]
+Con `BloodMoonEnemyCount = 12` y un jugador: `enemyActiveMax = 12`. Con 8 jugadores, el potencial es de hasta **96 zombis** repartidos en parties (cada party tiene su propio tope de 30). El `maxAlive` de etapa alta (256) no es el límite práctico; el cupo por jugador sí. [C]
 
-Matiz importante: el comentario de ejemplo al inicio de `gamestages.xml` dice `maxAlive="8"` y se ha repetido como si fuera el valor real. Las etapas altas del spawner `BloodMoonHorde` usan `maxAlive="256"`, y el límite práctico lo pone `BloodMoonEnemyCount`. En una etapa baja, `maxAlive` sí puede ser menor; en día 120 la etapa es alta. [C]
+Matiz importante: el comentario de ejemplo al inicio de `gamestages.xml` dice `maxAlive="8"` y se ha repetido como si fuera el valor real. Las etapas altas del spawner `BloodMoonHorde` usan `maxAlive="256"`, y el límite práctico lo pone `BloodMoonEnemyCount` por jugador. En una etapa baja, `maxAlive` sí puede ser menor; en día 120 la etapa es alta. [C]
 
-El total de spawns por etapa es mucho mayor que 12: los grupos de etapa alta usan `num="500"` o `num="999"` y `duration="2"`. El límite de 12 es de vivos simultáneos, no de totales. Por eso una Luna de Sangre puede durar mucho tiempo aunque solo veas 12 zombis a la vez. [C]
+El total de spawns por etapa es mucho mayor que el cupo simultáneo: los grupos de etapa alta usan `num="500"` o `num="999"` y `duration="2"`. El cupo es de vivos, no de totales. Por eso una Luna de Sangre puede durar mucho tiempo aunque solo veas una fracción de los zombis a la vez. [C]
+
+**Lo que pasó en la sesión de 8 jugadores:** el cupo no se alcanzó porque el cliente no podía instanciar. Durante 44 minutos de BM, el log registra 780 `force spawning pending entity` y 711 `loaded again sync`, con `Zom: 0` en todas las lecturas. El cliente estaba cargando e instanciando entidades en el hilo principal, no ejecutando IA de zombis. El detalle está en la sección 13. [C]
 
 Cada zombi de Luna de Sangre se marca con `bIsChunkObserver = true`, es decir, mantiene chunks cargados a su alrededor. [C] Esto es relevante para el coste de streaming y para el mod TMO Performance PLUS, que ataca precisamente la observación de chunks por zombis. [E]
 
@@ -199,7 +202,7 @@ Cada zombi de Luna de Sangre se marca con `bIsChunkObserver = true`, es decir, m
 
 `NetEntityDistribution.OnUpdateEntities` tiene un typo confirmado en V3.4: calcula la distancia como `x*x + z + z` en vez de `x*x + z*z`. Solo se ejecuta en el servidor cuando `GameManager.enableNetworkdPrioritization` está activo. Afecta a la prioridad de actualización de entidades enviadas a clientes en multijugador. [C]
 
-En single-player no hay clientes remotos que reciban esas posiciones, así que **no es la causa de las caídas de FPS de esta partida**. Sigue siendo un bug real y un candidato para una futura versión multijugador. [C]
+En single-player no hay clientes remotos que reciban esas posiciones, así que **no es la causa de las caídas de FPS en solitario**. En la sesión de 8 jugadores tampoco explica el pico de 5,9 FPS: el cliente no tenía zombis vivos que priorizar; el cuello era la instanciación. Sigue siendo un bug real y un candidato para una futura versión multijugador. [C]
 
 ---
 
@@ -209,27 +212,33 @@ En single-player no hay clientes remotos que reciban esas posiciones, así que *
 
 | Hecho | Evidencia |
 |---|---|
-| El límite de zombis de Luna de Sangre en esta partida es 12, no 8 (ejemplo) ni 64 (tope global). | `BloodMoonEnemyCount = 12`; `maxAlive` alto = 256; `num3 = min(256, 12)`. |
+| El límite de `BloodMoonEnemyCount = 12` es **por jugador**; con 7-8 jugadores el potencial es 84-96, no 12. | `enemyActiveMax = min(30, 12 * partyMembers)`; `Ply: 8` en el log de BM. |
+| En la BM del 29/11 el cliente cayó a 5,9 FPS con **0 zombis vivos**, 780 spawns forzados y 711 cargas síncronas. | Log 21:23, ventana 23:33-00:17; `Zom: 0`; `force spawning pending entity`; `loaded again sync`. |
+| `EntityAsyncManager.Update` solo procesa la cabeza de la cola; si la primera carga no termina, las demás esperan. | `EntityAsyncManager.cs`: `TryPeek` + `break`. |
+| `World.GetEntity` fuerza `EnsureEntity`; si la entidad está pendiente, `WaitForComplete` cae a carga síncrona. | `World.cs:2821`; `EntityAsyncManager.EnsureEntity`; `LoadManager.cs:293`. |
+| En la BM analizada, 235 loot containers y 127 falling blocks también estaban pendientes; no era solo un problema de zombis. | Conteo de `force spawning pending entity` por tipo en la ventana de BM. |
+| `boot.config` ya tiene `gc-max-time-slice=3`, `gfx-enable-gfx-jobs=1` y `gfx-enable-native-gfx-jobs=1`. | `7DaysToDie_Data/boot.config`. |
+| El juego compila con GPU skinning activo; el coste de CPU por zombi es animación/estado/instanciación, no skinning de vértices en CPU. | `PlayerSettings.gpuSkinning = true` en `data.unity3d`. |
 | Las entidades se actualizan a ~20 Hz, repartidas entre frames; no una vez por frame. | `TickEntities`, `TickEntitiesSlice`, `TickEntitiesFlush`. |
-| Con 12 zombis y un jugador, todos reciben IA a escala 1.0 (20 Hz). | `FastClamp(60/1, 4, 20) = 20`; hay 12 entidades. |
+| Con 12 entidades vivas y un jugador, todas reciben IA a escala 1.0 (20 Hz). | `FastClamp(60/1, 4, 20) = 20`. |
 | El pathfinding tiene un hilo dedicado; la decisión de IA y el movimiento no. | `ASPPathFinderThread`, `PathFinderThread`. |
 | La animación de zombis se fuerza a `AlwaysAnimate`. | `AvatarController.ResetAnimations`, `BodyAnimator`. |
 | `UpdateWhenOffscreen` ya está desactivado en los SMR. | Bundle de Arlene; `m_UpdateWhenOffscreen = false`. |
 | LOD3 queda prácticamente inutilizado por el umbral 0.003. | `EntityAlive.PostInit`, LODGroup del prefab. |
 | Las físicas de entidades son consultas PhysX en el hilo principal. | `CharacterControllerKinematic`, KCC. |
 | La malla dinámica se genera en hilos, pero se copia a Unity con 2.500 µs/frame de presupuesto. | `GameManager`, `DynamicMesh*`. |
-| El bug de prioridad de red es exclusivo del servidor multijugador. | `NetEntityDistribution.OnUpdateEntities`. |
+| El bug de prioridad de red es exclusivo del servidor multijugador y no explica el storm de instanciación. | `NetEntityDistribution.OnUpdateEntities`. |
 | `Resources.UnloadUnusedAssets` tardó 0 ms en las seis ejecuciones del log. | Log del 29/11. |
-| El log no contiene líneas `BloodMoonParty`, así que no hay evidencia de que esa sesión haya ejecutado la Luna de Sangre. | `grep` sobre el log. |
 
 ### 4.2 Descartado como causa principal (con la evidencia disponible)
 
-- **«Hay demasiados zombis»:** 12 vivos; 64 es el tope global `MaxSpawnedZombies`, no lo que se alcanza en esta Luna de Sangre. El coste de tick es real pero pequeño a esa escala.
+- **«Hay demasiados zombis»:** en la BM de 8 jugadores no había ninguno vivo; el problema era la cola de instanciación. En la sesión de solo del 20:21, en cambio, 12 zombis coincidieron con una lectura de 54 FPS, así que el coste por zombi no es despreciable; simplemente no era el cuello de la BM de 5,9 FPS.
 - **«El pathfinding bloquea el hilo principal»:** hay hilo dedicado; lo que queda en el hilo principal es la decisión, la navegación y el movimiento.
 - **«El bug de red causa los tirones en single-player»:** solo afecta a la distribución a clientes remotos.
 - **«`UpdateWhenOffscreen` está mal configurado»:** ya está en `false`.
 - **«Las sombras son el problema»:** `ShadowQuality = 0` y `ShadowDistance = 0`; no hay sombras dinámicas que recortar.
 - **«`UnloadUnusedAssets` provoca picos»:** 0 ms en las ejecuciones registradas.
+- **«La IA es el cuello de la BM de 5,9 FPS»:** no había zombis vivos; la IA no podía ser el coste principal de esa sesión.
 
 ### 4.3 Abierto: hipótesis que hay que medir
 
@@ -242,6 +251,8 @@ En single-player no hay clientes remotos que reciban esas posiciones, así que *
 | Algún mod añade parches por frame sobre entidades. | 26 mods, varios con Harmony; el caso ShockShader de Kitsune costaba 25 µs/zombi/frame. | `kperf` o un profiler de parches; bisección con copia del save. |
 | Hay picos de GC. | `ALLOC_TEMP_MAIN` con 26.934 overflows acumulados en el log; allocaciones en bucles de entidades. | `pp` atribuye picos a GC; `mem gc` y `mem log`. |
 | El cuello está en un solo hilo de Unity/PhysX. | El juego es CPU-bound en un hilo principal; PhysX y animación comparten frame. | `perf record` + `pp`; comparar CPU total vs frame time. |
+| Tras arreglar la cola, la IA/render serán el siguiente cuello. | La BM de 5,9 FPS no llegó a tener zombis; una vez instanciados, vuelven el tick, la animación y el render. | Repetir la misma BM con la cola corregida y `pp`; comparar `Zom` y 1% low. |
+| El contador de instancias queda alto tras la BM (1.298 con 12 entidades en el mundo); puede haber retención/leak de handles. | `inst` no baja al terminar la BM; `EntityAsyncManager` retiene handles y entidades. | Instrumentar `requestQueue.Count`/`requestIdMap.Count` y forzar GC; comprobar si baja. |
 
 ---
 
@@ -293,10 +304,13 @@ Se puede inspeccionar y, en teoría, reemplazar mallas, texturas, materiales, LO
 
 ## 6. Técnicas aplicables, clasificadas
 
-La tabla ordena por **impacto esperado / esfuerzo / riesgo**, no por preferencia. «Impacto» es una estimación cualitativa basada en la arquitectura; solo la medición lo confirma.
+La tabla ordena por **impacto esperado / esfuerzo / riesgo**, no por preferencia. «Impacto» es una estimación cualitativa basada en la arquitectura; solo la medición lo confirma. La segunda pasada (sección 13) añade tres prioridades P0 que no estaban en la primera tabla.
 
 | # | Técnica | Qué ataca | Impacto esperado | Esfuerzo | Riesgo | Fase |
 |---|---|---|---|---|---|---|
+| 0.1 | Arreglar la cola FIFO de `EntityAsyncManager.Update` (procesar todos los handles listos, no solo la cabeza) | Instanciación de entidades en cliente | Alto | Bajo–Medio | Bajo | 2 |
+| 0.2 | Precargar assets de entidades de BM (`prefabEntityZ`, loot, falling block) | Cargas síncronas en main thread | Alto | Medio | Bajo | 2 |
+| 0.3 | Limitar/mergear loot containers y falling blocks pendientes | Storm de entidades no-zombi | Medio–Alto | Medio | Medio | 2 |
 | 1 | Captura `pp` + auditoría de mods | Diagnóstico | Alto (decisión) | Bajo | Ninguno | 1 |
 | 2 | `CanEntityBeSeen`: mover solo colliders a Ignore Raycast | Coste de visión por IA | Medio | Bajo | Medio en host con render | 2 |
 | 3 | Ajustar umbrales LOD / forzar LOD2 antes | Vértices y draw calls | Bajo–Medio | Bajo | Bajo (visual) | 2 |
@@ -328,13 +342,13 @@ Con 12 zombis (y sin otras entidades compitiendo por las 20 posiciones), todos r
 
 ### 6.3 Por qué el LOD es una palanca fácil pero limitada
 
-Cambiar los umbrales del `LODGroup` en `PostInit` es barato y no requiere assets. Pero LOD2 ya se usa desde ~16 m y LOD3 no se usa; el ahorro de pasar antes a LOD2/LOD3 es de unos miles de vértices por zombi. Con 12 zombis y una RX 6600, probablemente no sea el cuello, pero es una prueba de bajo riesgo para descartar. [C]
+Cambiar los umbrales del `LODGroup` en `PostInit` es barato y no requiere assets. Pero LOD2 ya se usa desde ~16 m y LOD3 no se usa; el ahorro de pasar antes a LOD2/LOD3 es de unos miles de vértices por zombi. Con 12 zombis en solo y una RX 6600, probablemente no sea el cuello, pero es una prueba de bajo riesgo para descartar. [C]
 
 ### 6.4 Malla dinámica y estabilidad: el sospechoso específico de la Luna de Sangre
 
 La Luna de Sangre combina tres cosas que no ocurren en una noche normal:
 
-- 12 zombis golpeando bloques con `BlockDamageAIBM = 100`.
+- 12 zombis por jugador (hasta 96 con 8 jugadores) golpeando bloques con `BlockDamageAIBM = 100`.
 - Una base en land claim, donde Dynamic Mesh sí regenera.
 - Ragdolls y partículas de muerte.
 
@@ -376,6 +390,9 @@ Se controla con `pp start [fps]`, `pp stop` o `pp` para alternar; el argumento d
 |---|---|---|
 | Resolución 1280×720 vs 1920×1080 | Carga de GPU | Si los FPS no suben, el límite es CPU. |
 | `LimitFpsInGame = 0` | Techo de 60 FPS | Muestra el coste real; a 60 fps el frame time está recortado. |
+| `taskset -c 0-3` vs todos los hilos | Menos núcleos para el cliente | Si el pico empeora, el cuello escala con CPU disponible. |
+| Bajar la frecuencia máxima (`cpupower frequency-set -u 3.0GHz`, con permisos) | Menos MHz | Aísla el efecto de la frecuencia por núcleo. |
+| `perf stat -p <pid>` durante la BM | IPC, cache misses, context switches | Confirma si el main thread está limitado por cómputo, memoria o bloqueo. |
 | Dynamic Mesh off / on | Malla y chunks | Correlación de picos con regeneración. |
 | Solo `0_TFP_Harmony` (copia del save) | Mods | Coste agregado de los 26 mods. |
 | `BloodMoonEnemyCount = 12` vs 24 | Entidades | Escalado real; a 12 vs 24 se ve la pendiente. |
@@ -383,6 +400,8 @@ Se controla con `pp start [fps]`, `pp stop` o `pp` para alternar; el argumento d
 | Mirar al suelo vs mirar a la horda | Render/skinning | Si mirar a la horda cae y al suelo no, el coste es de render. |
 
 **Precaución:** quitar mods que añaden bloques, ítems o entidades puede corromper o alterar un save. Usa una copia desechable y no la partida principal.
+
+**Para probar la hipótesis de CPU débil sin otra máquina:** limita el cliente a 4 hilos con `taskset -c 0-3` y repite la misma BM; después limita la frecuencia con `cpupower` si tienes permisos. Si el mínimo de 5,9 FPS empeora y los `loaded again sync` aumentan, el cuello escala con CPU. `perf stat` puede confirmar si el main thread está bloqueado en cargas o en cómputo. No cambies el servidor y el cliente a la vez si quieres aislar cuál se degrada.
 
 ### 7.3 Profiling por método
 
@@ -425,32 +444,33 @@ Se controla con `pp start [fps]`, `pp stop` o `pp` para alternar; el argumento d
 
 ### 9.1 Fase 1.5 — medir antes de escribir
 
-**Objetivo:** saber si el frame está limitado por CPU o GPU y qué sistema se lleva el tiempo.
+**Objetivo:** saber si el frame está limitado por CPU o GPU, y cuánto del pico de BM viene de la instanciación de entidades frente a IA/render.
 
 Entregables:
 
 - 3 capturas `pp` de referencia (pre-BM, BM, post-BM) en CSV.
 - Una captura con resolución reducida y otra con Dynamic Mesh off.
-- Un informe de 1 página con: FPS medio, 1% low, picos, GC atribuido, enemigos y conclusión CPU/GPU.
+- Conteo de `force spawning pending entity` / `loaded again sync` por minuto y por tipo de entidad.
+- Un informe de 1 página con: FPS medio, 1% low, picos, GC atribuido, `Zom`, `Ent`, `inst`, cola pendiente y conclusión CPU/GPU.
 
 **Criterio de salida:** una hipótesis principal y una secundaria, con datos. Sin eso, no se parchea.
 
 ### 9.2 Fase 2 — prototipos de bajo riesgo
 
-Orden propuesto, condicionado a la medición:
+Orden revisado tras la segunda pasada:
 
-1. **Perfilador propio de métodos** (Harmony + `Stopwatch`): `TickEntities`, `OnUpdateEntity`, `AvatarZombieController.LateUpdate`, `CopyChunksToUnity`, `StabilityCalculator`, `DoRagdoll`. Sin cambios de gameplay.
-2. **Sight check sin recorrer la jerarquía:** mover solo colliders o usar una máscara de capas. Probar en single-player y verificar que la visión no atraviesa paredes ni ve a través de bloques.
-3. **LOD y SMR cosméticos:** umbrales más agresivos y desactivar pelo/ojos a distancia. Verificar popping y sombras.
-4. **Ragdoll cap:** limitar ragdolls simultáneos o desactivarlos a distancia; verificar que los cadáveres no desaparecen de forma evidente.
-5. **Dynamic Mesh / estabilidad:** limitar la regeneración o suavizar la estabilidad durante BM; verificar que la base sigue siendo destruible y que no hay bloques flotantes.
-6. **GC/allocaciones:** cachear comparadores, evitar `GetComponentsInChildren` repetidos y revisar el modo incremental.
+1. **Perfilador de la cola de entidades** (Harmony + `Stopwatch`): `EntityAsyncManager.Update`, `EnsureEntity`, `ResourceRequestTask.CompleteNow`, `World.GetEntity`, `GameManager.Update`; volcar `requestQueue.Count`, `requestIdMap.Count`, sync loads y `Entity.InstanceCount`. Sin cambios de gameplay.
+2. **P0: cola FIFO sin bloqueo de cabeza.** Reimplementar `EntityAsyncManager.Update` para completar cualquier handle listo, no solo el primero. Verificar que no se pierden entidades ni paquetes de red, y que `Zom` sube en la BM.
+3. **P1: precarga de assets de BM.** Cargar antes de la BM los prefabs de zombis, loot containers y falling blocks; medir si bajan los `loaded again sync`.
+4. **P2: storm no-zombi.** Separar/priorizar la cola de zombis y limitar/mergear loot containers, falling blocks e ítems pendientes; probar `BlockDamageAIBM` como referencia, sin cambiar el default del mod.
+5. **Sight check sin recorrer la jerarquía:** mover solo colliders o usar una máscara de capas. Verificar que la visión no atraviesa paredes ni ve a través de bloques.
+6. **LOD y SMR cosméticos, ragdoll cap, Dynamic Mesh/estabilidad y GC:** solo después de que la cola esté corregida y se vuelva a medir.
 
 Cada prototipo debe tener:
 
-- Una medida antes/después con el mismo save y la misma BM.
+- Una medida antes/después con el mismo save/servidor y la misma BM.
 - Un interruptor en XML para desactivarlo.
-- Un límite claro de comportamiento: qué zombis cambian y a partir de qué distancia.
+- Un límite claro de comportamiento: qué entidades cambian y a partir de qué distancia.
 - Compatibilidad probada con los 26 mods, no solo con vanilla.
 
 ### 9.3 Fase 3 — objetivos mayores
@@ -462,6 +482,8 @@ Cada prototipo debe tener:
 ### 9.4 Criterios de aceptación del mod (para Fase 2)
 
 - Mejora medible en **1% low** y en picos, no solo en FPS medio.
+- En la BM de prueba, `Zom` deja de ser 0: los zombis aparecen; no se reduce la cantidad por defecto.
+- Los `loaded again sync` bajan de forma clara y `inst` deja de crecer sin límite.
 - Mismos zombis vivos y misma cadencia de spawn; no reducir cantidad por defecto.
 - Comportamiento intacto para zombis a menos de 15 m: IA, animación, colisión, ataque.
 - Sin excepciones nuevas en el log.
@@ -476,8 +498,8 @@ Cada prototipo debe tener:
 ### 10.1 Documentación y código local
 
 - `Data/Config/gamestages.xml`, `spawning.xml`, `entityclasses.xml`, `entitygroups.xml`, `serverconfig.xml`.
-- `Assembly-CSharp.dll` decompilado (V3.4.0). Métodos citados: `World.TickEntities`, `World.EntityActivityUpdate`, `World.SetEntitiesVisibleNearToLocalPlayer`, `EntityAlive.updateTasks`, `EntityAlive.OnUpdateEntity`, `EntityAlive.CanEntityBeSeen`, `EntityAlive.VisiblityCheck`, `EntityAlive.PostInit`, `AvatarController.ResetAnimations`, `AvatarZombieController.LateUpdate`, `Entity.AddCharacterController`, `AIDirectorBloodMoonParty`, `AIDirectorGameStagePartySpawner`, `PerformanceProfiler`.
-- Logs: `~/.local/share/7DaysToDie/logs/output_log_client__2026-11-29__21-23-00.txt` y `...2026-11-30__00-43-18.txt`.
+- `Assembly-CSharp.dll` decompilado (V3.4.0). Métodos citados: `World.TickEntities`, `World.EntityActivityUpdate`, `World.SetEntitiesVisibleNearToLocalPlayer`, `World.GetEntity`, `EntityAlive.updateTasks`, `EntityAlive.OnUpdateEntity`, `EntityAlive.CanEntityBeSeen`, `EntityAlive.VisiblityCheck`, `EntityAlive.PostInit`, `AvatarController.ResetAnimations`, `AvatarZombieController.LateUpdate`, `Entity.AddCharacterController`, `AIDirectorBloodMoonParty`, `AIDirectorGameStagePartySpawner`, `EntityAsyncManager`, `EntityFactory.CreateEntityOperation`, `LoadManager.ResourceRequestTask`, `PerformanceProfiler`.
+- Logs: `~/.local/share/7DaysToDie/logs/output_log_client__2026-11-29__21-23-00.txt` (BM de 7-8 jugadores, 23:33-00:17), `...20-21-48.txt` (sesión de solo con 11-19 zombis), `...20-47-10.txt` (sin zombis) y `...2026-11-30__00-43-18.txt`.
 
 ### 10.2 Documentación de Unity
 
@@ -509,18 +531,124 @@ Las guías de hosting repiten que «el pathfinding es single-thread». El códig
 6. ¿Se puede aplicar culling de Animator sin romper el root motion? Requiere prototipo y prueba de movimiento.
 7. ¿Merece la pena reemplazar assets o basta con cambios en runtime? Depende del perfil de GPU/skinning.
 8. ¿El objetivo futuro es 12, 30 o 60 zombis? El diseño cambia: a 12 se prioriza render y estabilidad; a 60, IA y tick de entidades.
+9. ¿La cola FIFO es la causa principal del pico o solo un amplificador? El log muestra que ocurrió; el prototipo P0 lo confirma.
+10. ¿Por qué `inst` queda en 1.298 con solo 12 entidades en el mundo tras la BM? Puede ser retención de handles o un leak de entidades; hay que instrumentarlo.
+11. ¿Los 26 mods agravan la carga de assets y la cola, o el mecanismo aparece también en vanilla? Probar la misma BM con una instalación limpia.12. ¿La precarga de assets elimina los `loaded again sync` o solo los reduce? Medir con `pp` y con el contador de la cola.
 
 ---
 
 ## 12. Conclusión
 
-La hipótesis inicial —«los modelos, la cantidad de entidades y la IA saturan la CPU»— es razonable, pero en esta partida el límite es de 12 zombis y el tick de entidades está repartido a 20 Hz. La arquitectura real ya incluye varias optimizaciones (slicing de entidades, throttle de IA por distancia, pathfinding en hilo aparte, LODs, `UpdateWhenOffscreen=false`). Eso no significa que no haya margen: significa que **el margen está en otro sitio** y hay que encontrarlo con datos.
+La hipótesis inicial —«los modelos, la cantidad de entidades y la IA saturan la CPU»— era razonable, pero la primera pasada se quedó en el tick de entidades y no miró el log de la BM real. La segunda pasada encuentra un cuello más específico: **la instanciación de entidades en el cliente**. En la BM del 29/11 con 7-8 jugadores, el cliente cayó a 5,9 FPS con **0 zombis vivos**, 780 spawns forzados y 711 cargas síncronas. El juego no estaba simulando una horda: estaba atascado creando entidades.
+
+Eso no invalida el resto del análisis; lo reordena. Cuando los zombis lleguen a existir, el tick, la IA, la animación y el render vuelven a la lista. Pero el primer objetivo del mod debe ser **desatascar la cola de instanciación**, no reducir la IA ni reemplazar modelos.
 
 El orden correcto es:
 
-1. Capturar `pp` en una BM real, con y sin Dynamic Mesh, y a dos resoluciones.
-2. Auditar los mods y el coste por método.
-3. Parchear solo lo que la medición señale, empezando por lo reversible y de bajo riesgo.
+1. Reproducir la BM de 8 jugadores con `pp` y contar `force spawning pending entity` / `loaded again sync`.
+2. Arreglar la cola FIFO y precargar assets; verificar que `Zom` deja de ser 0 y que `inst` deja de crecer.
+3. Volver a medir IA, animación y render con los zombis ya presentes.
 4. Dejar los assets para el final.
 
-El juego incluye la herramienta de medición; el siguiente paso no es escribir el mod, es usarla. La Fase 2 solo debe empezar cuando exista una captura de referencia y una hipótesis principal sostenida por datos.
+La Fase 2 solo debe empezar cuando exista una captura de referencia y una hipótesis principal sostenida por datos. Ahora hay una: la cola de instanciación.
+
+---
+
+## 13. Anexo: segunda pasada — la tormenta de instanciación
+
+### 13.1 La evidencia del log
+
+Sesión `output_log_client__2026-11-29__21-23-00.txt`, Luna de Sangre del día 120:
+
+| Dato | Valor |
+|---|---|
+| Jugadores | 7-8 (`Ply: 8` al inicio de la BM, 7 después) |
+| Ventana de BM | 23:33:11 → 00:17:13 (44 min) |
+| `BloodMoonEnemyCount` | 12 por jugador; potencial 84-96 |
+| Zombis vivos durante la BM | **0** (`Zom: 0` en todas las lecturas) |
+| FPS mínimo | **5,87** |
+| Entidades en el mundo en el mínimo | 264 (`Ent`) |
+| Instancias de entidad en el mínimo | 1.168 (`inst`) |
+| `force spawning pending entity` | **780** |
+| `loaded again sync` | **711** |
+| Loot containers pendientes | ~235 (Strong + Regular + Soldier + Thug) |
+| Falling blocks pendientes | 127 |
+| Zombis pendientes | ~400, repartidos en ~30 tipos |
+
+Secuencia: la BM empieza con 80-90 FPS y 11-14 entidades. A medida que se acumulan los spawns pendientes, `inst` sube de 166 a 1.168 en el mínimo (1.289 al final) y los FPS caen de 90 a 5,9. Los zombis no aparecen: `Zom` se queda en 0. Cuando la BM termina y la cola se vacía, `Ent` baja de 282 a 25 y los FPS se recuperan progresivamente hasta 81. Es una curva de instanciación, no de IA.
+
+Para no sobregeneralizar: en otra sesión de solo (`output_log_client__2026-11-29__20-21-48.txt`) con 11-19 zombis vivos se leyó un mínimo de 54 FPS. No era una BM y no prueba causalidad, pero confirma que 12 zombis sí tienen un coste perceptible en este equipo; el 5,9 de la BM no se explica por ese coste, sino por la cola.
+
+### 13.2 El mecanismo, en código
+
+1. `EntityAsyncManager.Update()` mira **solo la cabeza** de `requestQueue` con `TryPeek`. Si el primer `EntityCreateHandle` no está listo, hace `break` y no procesa los siguientes. Es una cola FIFO con bloqueo de cabeza. [C]
+2. `World.GetEntity()` llama a `entityAsyncManager.EnsureEntity(id)` antes de buscar la entidad. Si el handle está pendiente, `EnsureEntity` hace `WaitForComplete()`. [C]
+3. `EntityCreateHandle.WaitForComplete()` termina llamando a `ResourceRequestTask.CompleteNow()`. Si la carga asíncrona sigue pendiente, `CompleteNow` **cancela el async y hace `Resources.Load` síncrono** en el hilo principal; el log lo registra como `ResourceRequestTask async WaitForComplete is not supported, asset ... will be loaded again sync`. [C]
+4. La creación completa (`EntityFactory.CreateEntityOperation.CompleteEntity`) hace `Object.Instantiate` del prefab, añade componentes, inicializa inventario/modelo y registra la entidad; todo en el hilo principal. [C]
+5. En multijugador, los paquetes de red de una entidad se encolan hasta que la creación termina. Si llega un paquete de una entidad posterior mientras la cabeza está bloqueada, `GetEntity` fuerza su carga síncrona. Con 8 jugadores y una BM, la cola crece más rápido de lo que se vacía. [C]
+6. La cola no es solo de zombis: loot containers, falling blocks e ítems usan el mismo `EntityAsyncManager`. En esta BM, más de un tercio de los spawns forzados no eran zombis. **Un loot container o un falling block en la cabeza bloquea a todos los zombis que están detrás**, aunque sus assets ya estén listos. [C]
+
+### 13.3 Por qué una CPU más débil cae más
+
+La carga crítica es **main-thread y secuencial**: `Resources.Load` síncrono, `Object.Instantiate`, `AddComponent`, inicialización de modelo y registro de entidad. No se reparte entre núcleos. Una CPU con menos IPC, menos caché o menos frecuencia tarda más en cada una de las 780 operaciones; la cola se vacía más despacio, llegan más paquetes, se fuerzan más cargas síncronas y el frame time sube. Es un bucle de realimentación:
+
+```
+más entidades pendientes → más cargas sync → frames más largos
+→ la cola se vacía más despacio → más entidades pendientes
+```
+
+Además:
+
+- Con 8 jugadores, el cliente recibe spawns de 8 parties; el cupo por jugador multiplica el volumen.
+- Si hospedas la partida, el tick del servidor y el cliente compiten por la misma CPU; si solo te conectas, el cuello es tu cliente.
+- Los workers de PhysX, pathfinding y malla dinámica compiten por los mismos núcleos; en un 4C/4T o 6C/6T, el hilo principal se queda sin margen.
+- Los 26 mods añaden assets y parches; el RSS llega a 9 GB y el `Heap` a 3 GB. La presión de memoria y el I/O también penalizan.
+- `boot.config` ya tiene `gc-max-time-slice=3` y los jobs gráficos activados; no es la palanca que falta. [C]
+- El juego usa GPU skinning (`gpuSkinning = true`), así que el coste de CPU por zombi no es skinning de vértices; es animación/estado, instanciación y lógica. [C]
+
+### 13.4 Propuestas revisadas
+
+| Prioridad | Cambio | Por qué | Riesgo |
+|---|---|---|---|
+| P0 | `EntityAsyncManager.Update` procesa todos los handles listos, no solo la cabeza | Elimina el bloqueo de cabeza y permite que la cola drene, incluso si un loot container lento está delante | Bajo; hay que probar que no se pierden paquetes |
+| P1 | Precargar `prefabEntityZ`, loot containers y falling blocks antes de la BM | Evita que la primera aparición caiga en `Resources.Load` síncrono | Bajo; memoria extra |
+| P2 | Separar o priorizar la cola de zombis frente a loot/falling blocks | Un objeto no-zombi en la cabeza no debe bloquear la horda | Medio; cambia el orden de instanciación |
+| P3 | Limitar el número de creaciones pendientes por frame o por tick | Evita que un burst de red sature el hilo principal | Medio; puede retrasar spawns |
+| P4 | Reducir `BloodMoonEnemyCount` o jugadores por BM | Baja el volumen total; es la palanca de último recurso | Bajo, pero sacrifica la experiencia |
+| P5 | IA, animación, LOD, ragdolls, Dynamic Mesh | Solo después de que los zombis existan y se vuelva a medir | Medio |
+
+La P0 es la más atractiva: es un cambio pequeño, ataca el mecanismo confirmado y no reduce zombis. La P1 la complementa. La P4 no es una solución de ingeniería; es un límite de carga.
+
+### 13.5 Cómo verificar la corrección
+
+1. Reproducir la misma BM con el mismo servidor y número de jugadores; usar una copia del save.
+2. Medir con `pp` y contar por minuto: `force spawning pending entity`, `loaded again sync`, `Zom`, `Ent`, `inst`, `requestQueue.Count`, `requestIdMap.Count`.
+3. Criterio de éxito: `Zom` deja de ser 0, los `loaded again sync` bajan, `inst` no crece sin límite y el 1% low mejora.
+4. Repetir con 4 jugadores y con 8 para ver el escalado; repetir en solo para asegurar que no se rompe.
+5. Probar con los 26 mods y con vanilla; el bug puede estar agravado por algún mod, pero el mecanismo es del juego.
+
+### 13.6 Corrección de las conclusiones de la primera pasada
+
+- **«El límite es 12 zombis»:** era solo para un jugador. Con 8 jugadores el potencial es 84-96, y el problema puede aparecer antes de que aparezca el primer zombi.
+- **«El tick/IA no explica el frame»:** eso solo cubre el tick, no la instanciación, la carga de assets ni el trabajo por frame de `Entity.Update`/Animator. La BM real demuestra que el pico puede ser de instanciación.
+- **«Hay que medir antes de parchear»:** sigue siendo cierto, pero ahora hay una medición concreta en el log; no hace falta esperar a otra BM para saber dónde mirar.
+- **«La optimización de assets es lo último»:** se mantiene. La primera palanca es la cola y la carga, no reemplazar mallas.
+
+### 13.7 Trabajo por frame que faltaba en la primera cuenta
+
+La primera pasada midió el *tick* de entidades (20 Hz), pero no el trabajo que corre en **cada frame de render** y que también escala con el número de entidades. Con 12 zombis es pequeño; con 96, o con una CPU débil, es un suelo de frame time que no desaparece. [C]
+
+| Coste | Frecuencia | Evidencia | Comentario |
+|---|---|---|---|
+| `Entity.Update` (transform, chunk observer, audio) | Cada frame | `Entity.cs:790`; `updateTransform`, `movableChunkObserver.SetPosition` | Cada zombi actualiza su posición y su observador de chunks aunque no se vea. |
+| `EntityAlive.Update` (tags, MinEvents, progresión, fade) | Cada frame | `EntityAlive.cs:3818`; `Progression.Update` en `Progression.cs:190` | `Progression.Update` llama a `Buffs.SetCustomVar("_expdeficit")` cada frame; es un `TryGetValue` por entidad. |
+| Animator de zombi | Cada frame | `AlwaysAnimate` en `AvatarController.ResetAnimations` | El estado de animación se evalúa aunque el zombi esté fuera de cámara. |
+| `AvatarZombieController.LateUpdate` | Cada frame | 3-4 × `GetCurrentAnimatorStateInfo`, partículas de manos, muerte | Se ejecuta si el Animator está activo; no retorna por `!isVisible`. |
+| `EModelBase.SetFade` | Cada frame mientras hay fade | `EModelBase.cs:1854`: `GetComponentsInChildren`, `renderer.material`, `shader.name.Contains` | `renderer.material` puede instanciar materiales; el fade dura ~1 s al cruzar 90 m. En BM a 40 m no suele activarse. |
+| `World.SetEntitiesVisibleNearToLocalPlayer` | 20 Hz | Recorre todas las entidades y llama `VisiblityCheck` | Barato con pocas entidades; escala con el total. |
+| `World.EntityActivityUpdate` | 20 Hz | `GetClosestPlayer`, sort por jugador, `JiggleOn`, `ClothSimOn` | Con 12 entidades todas reciben escala 1.0. |
+| `GameManager` copia chunks a Unity | Cada frame, tope 2.500 µs | `GameManager.cs:1504` | En CPU débil cada chunk tarda más y el presupuesto se consume antes. |
+| KCC / PhysX por entidad | 20 Hz + ragdolls | `CharacterControllerKinematic`, `KinematicCharacterMotor` | Consultas main-thread; los ragdolls añaden joints/rígidos. |
+| Partículas de muerte/gibs | Al morir | 86 `ParticleSystem` en el bundle de Arlene | Picos puntuales, no sostenidos. |
+
+**Lectura:** la primera pasada concluyó «12 zombis no son el problema» mirando solo el tick. Eso era incompleto: hay un coste fijo por frame por entidad, y una CPU débil lo paga antes. Pero en la BM de 5,9 FPS ni siquiera había zombis: el coste dominante era la instanciación. El orden correcto es **primero la cola, luego este trabajo por frame**; no al revés.

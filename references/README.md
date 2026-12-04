@@ -28,3 +28,34 @@ ilspycmd --disable-updatecheck "7DaysToDie_Data/Managed/Assembly-CSharp.dll" > r
 ```
 
 Las líneas citadas en los research de `.scratch/bloodmoon-perf-release/` provienen de otra salida de `ilspycmd` (799 639 líneas, SHA-256 `3d4556ef…`) que ya no existe; hay un desfase de decenas de líneas en algunas zonas. Las anclas de esta copia están arriba: localizar el método por nombre con `grep -n`, no reutilizar el número de línea del research.
+
+## Árbol dividido por tipo
+
+`Assembly-CSharp-src/` es la misma decompilación, un `.cs` por tipo con subcarpetas de namespace, hecha con `-p`. No se versiona.
+
+```bash
+ilspycmd -p --nested-directories --disable-updatecheck \
+  -r "7DaysToDie_Data/Managed" -o references/Assembly-CSharp-src \
+  "7DaysToDie_Data/Managed/Assembly-CSharp.dll"
+```
+
+4 422 archivos (~22 MB de código) en 23 s. Los números de línea de los research de `docs/investigacion-tecnica.md` casan con esta salida, no con el archivo único; úsala para leer código y el archivo único solo para citas de línea viejas.
+
+| Tipo | Archivo:línea |
+| --- | --- |
+| `EntityAlive.timeStayAfterDeath` | `EntityAlive.cs:2261-2263` |
+| `EntityAlive.VisiblityCheck` | `EntityAlive.cs:2538` |
+| `AIDirectorBloodMoonParty` (`timeStayAfterDeath /= 3`) | `AIDirectorBloodMoonParty.cs:314` |
+| `World.SetEntitiesVisibleNearToLocalPlayer` | `World.cs:2463` |
+| `LoadManager.Init` (`forceLoadSync = false`) | `LoadManager.cs:1001-1003` |
+| `GameManager.gmUpdate` | `GameManager.cs:1636` |
+
+## CodeGraph
+
+`.codegraph/` en la raíz indexa el repo entero (4 430 archivos, ~98 800 nodos) y se autoignora. Regenerar tras actualizar el árbol:
+
+```bash
+codegraph init --local-only -y .
+```
+
+Con el índice, `codegraph explore "<símbolos o pregunta>"` (CLI) o la tool MCP `codegraph_codegraph_explore` con `projectPath` de la raíz devuelven fuente y rutas de llamada sin grep manual.

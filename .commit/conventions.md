@@ -5,3 +5,4 @@
 - Un commit por unidad de trabajo; no mezclar investigación con implementación del mod.
 - Los mapas y tickets de Wayfinder viven en `.scratch/<esfuerzo>/` y se commitean como documentación de planificación.
 - Los research de Wayfinder se escriben en `.scratch/<esfuerzo>/research/`; el subagente investiga y el padre commitea, sin ramas ni remoto.
+- El código descompilado del juego vive en `references/` y está gitignoreado (copyright TFP): nunca se stagea, solo su `README.md`.

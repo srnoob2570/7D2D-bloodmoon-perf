@@ -7,5 +7,6 @@ mediciones/**/*.csv
 BloodMoonPerf/BloodMoonPerf.dll
 BloodMoonPerf/diagnostics/
 
-# Código descompilado del juego (23 MB, copyright TFP): local, no se versiona
+# Código descompilado del juego (copyright TFP): local, no se versiona
 references/Assembly-CSharp*.cs
+references/Assembly-CSharp-src/

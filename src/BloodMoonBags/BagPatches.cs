@@ -153,6 +153,7 @@ namespace BloodMoonBags
             // FindChest garantiza un slot vacio, asi que AddItem no puede fallar aqui.
             if (storage.ItemGrid.AddItem(new ItemStack(item, 1)) < 0) return true;
 
+            storage.Parent.SetModified();
             storage.Parent.NotifyListeners();
             Collected++;
             if (!_firstCollectedLogged)

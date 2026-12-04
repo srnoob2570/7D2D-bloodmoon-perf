@@ -11,7 +11,11 @@ namespace BloodMoonPerf
     {
         public const string Version = "0.9.0-beta.1";
         public const string GameSerial = "V.3.40.10";
-        private const string ReferenceSha = "749676b925e515bf79734715ecc76e68cb9fe52092fe4e154e67612a2b7de8e2";
+        private static readonly string[] KnownShas = new string[]
+        {
+            "749676b925e515bf79734715ecc76e68cb9fe52092fe4e154e67612a2b7de8e2", // Cliente Linux V.3.40.10
+            "cb54022ccc862aa673e0ee55dafe67d842b364c80df6916958d171e959656c58"  // Cliente Windows V.3.40.10
+        };
         private const string HarmonyId = "com.srnoob.bloodmoonperf";
 
         private static Harmony _harmony;
@@ -176,15 +180,15 @@ namespace BloodMoonPerf
                 {
                     byte[] hash = sha.ComputeHash(stream);
                     string actual = BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
-                    if (string.Equals(actual, ReferenceSha, StringComparison.Ordinal))
+                    if (IsKnownSha(actual))
                     {
                         Log.Out("[BMP] Assembly-CSharp sha256=" + actual);
                     }
                     else
                     {
-                        // Windows y dedicados compilan su propio Assembly-CSharp.dll para la misma build;
+                        // Dedicados y otras compilaciones tienen su propio Assembly-CSharp.dll para la misma build;
                         // la compatibilidad se valida por GameSerial y firmas de metodos.
-                        Log.Warning("[BMP] Assembly-CSharp sha256=" + actual + " (referencia Linux=" + ReferenceSha + "); continuando por version " + GameSerial);
+                        Log.Warning("[BMP] Assembly-CSharp sha256=" + actual + " (otra plataforma/dedicado); continuando por version " + GameSerial);
                     }
                 }
             }
@@ -192,6 +196,15 @@ namespace BloodMoonPerf
             {
                 Log.Warning("[BMP] hash no verificable: " + e.Message + "; continuando");
             }
+        }
+
+        private static bool IsKnownSha(string actual)
+        {
+            for (int i = 0; i < KnownShas.Length; i++)
+            {
+                if (string.Equals(actual, KnownShas[i], StringComparison.Ordinal)) return true;
+            }
+            return false;
         }
 
         private static bool CheckHarmony()

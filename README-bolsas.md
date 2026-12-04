@@ -41,13 +41,14 @@ scripts/install.sh
 `BloodMoonBags/config.xml`. Los cambios requieren reiniciar.
 
 ```xml
-<BloodMoonBags Radius="50" BloodMoonOnly="true" />
+<BloodMoonBags Radius="50" BloodMoonOnly="true" DespawnCorpsesOnBloodMoon="true" />
 ```
 
 | Atributo | Default | Rango | Qué hace |
 | --- | --- | --- | --- |
 | `Radius` | `50` | 1-100 | Distancia máxima en metros entre la muerte y el cofre. Fuera de rango usa 50. |
 | `BloodMoonOnly` | `true` | bool | Solo convierte durante la Luna de Sangre. Si es `false`, cualquier bolsa zPack va al cofre. |
+| `DespawnCorpsesOnBloodMoon` | `true` | bool | Desaparece los cadáveres de enemigos al morir solo durante la Luna de Sangre, tras entregar XP y bolsas. |
 
 Detalle y fallos: [docs/bolsas.md](docs/bolsas.md).
 
@@ -65,7 +66,7 @@ En el log del servidor busca:
 
 ```
 [BMB] init version=1.0.0 game=V.3.40.10
-[BMB] bolsas on radio=50 solo_bm=True loot=servidor
+[BMB] bolsas on radio=50 solo_bm=True loot=servidor despawn_bm=True
 ```
 
 Si aparece `hash no coincide`, `version no soportada` o `config invalida`, el mod quedó inerte.

@@ -60,7 +60,7 @@ namespace BloodMoonBags
         {
             if (_shutdown) return;
             _shutdown = true;
-            Log.Out("[BMB] shutdown bolsas=" + BagPatches.Collected);
+            Log.Out("[BMB] shutdown bolsas=" + BagPatches.Collected + " cadaveres_bm=" + BagPatches.CorpsesDespawned);
             Unpatch();
         }
 

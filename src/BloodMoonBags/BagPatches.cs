@@ -20,6 +20,7 @@ namespace BloodMoonBags
         private const int ChestMissing = -1;
 
         public static long Collected;
+        public static long CorpsesDespawned;
 
         private static bool _active;
         private static int _chestBlockId = ChestUnresolved;
@@ -61,10 +62,27 @@ namespace BloodMoonBags
                 if (openPrefix == null) throw new MissingMethodException("BagPatches.OpenBagPrefix");
                 harmony.Patch(open, prefix: new HarmonyMethod(openPrefix));
 
+                int patchCount = 2;
+                if (cfg.DespawnCorpsesOnBloodMoon)
+                {
+                    MethodInfo death = AccessTools.Method(typeof(EntityAlive), "OnEntityDeath");
+                    MethodInfo deathPostfix = typeof(BagPatches).GetMethod("OnEntityDeathPostfix",
+                        BindingFlags.Static | BindingFlags.NonPublic);
+                    if (death == null || deathPostfix == null)
+                    {
+                        Log.Warning("[BMB] despawn_bm off: EntityAlive.OnEntityDeath no encontrado");
+                    }
+                    else
+                    {
+                        harmony.Patch(death, postfix: new HarmonyMethod(deathPostfix));
+                        patchCount++;
+                    }
+                }
+
                 _active = true;
                 Log.Out("[BMB] bolsas on radio=" + cfg.Radius.ToString("0.#", CultureInfo.InvariantCulture) +
-                    " solo_bm=" + cfg.BloodMoonOnly + " loot=servidor");
-                return 2;
+                    " solo_bm=" + cfg.BloodMoonOnly + " loot=servidor despawn_bm=" + cfg.DespawnCorpsesOnBloodMoon);
+                return patchCount;
             }
             catch (Exception e)
             {
@@ -86,13 +104,9 @@ namespace BloodMoonBags
 
             BagsConfig cfg = BagsConfig.Current;
             if (cfg == null) return true;
-            if (cfg.BloodMoonOnly)
+            if (cfg.BloodMoonOnly && !IsBloodMoonActive(world))
             {
-                AIDirector director = world.aiDirector;
-                if (director == null || director.BloodMoonComponent == null || !director.BloodMoonComponent.BloodMoonActive)
-                {
-                    return true;
-                }
+                return true;
             }
 
             // Misma condicion que la rama zPack vanilla: probabilidad ya tirada.
@@ -204,6 +218,35 @@ namespace BloodMoonBags
 
             __result = true;
             return false;
+        }
+
+        private static bool IsBloodMoonActive(World world)
+        {
+            if (world == null) return false;
+            AIDirector director = world.aiDirector;
+            return director != null && director.BloodMoonComponent != null && director.BloodMoonComponent.BloodMoonActive;
+        }
+
+        /// <summary>
+        /// Tras otorgar kill/eventos/bolsas en OnEntityDeath, desintegra y marca
+        /// para descarga inmediata a enemigos muertos durante la Blood Moon.
+        /// </summary>
+        private static void OnEntityDeathPostfix(EntityAlive __instance)
+        {
+            if (!_active || __instance == null || __instance.isEntityRemote) return;
+            if (!(__instance is EntityEnemy)) return;
+
+            BagsConfig cfg = BagsConfig.Current;
+            if (cfg == null || !cfg.DespawnCorpsesOnBloodMoon) return;
+
+            ConnectionManager connection = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (connection == null || !connection.IsServer) return;
+
+            if (!IsBloodMoonActive(__instance.world)) return;
+
+            __instance.Disintegrate();
+            __instance.MarkToUnload();
+            CorpsesDespawned++;
         }
 
         /// <summary>

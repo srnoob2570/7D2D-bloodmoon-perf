@@ -7,19 +7,22 @@ namespace BloodMoonBags
 {
     /// <summary>
     /// Configuracion del mod de bolsas. Al ser un mod dedicado, instalarlo ya
-    /// activa la funcion; solo se configuran el radio y el filtro de Luna de Sangre.
+    /// activa la funcion; se configuran el radio, el filtro de Luna de Sangre
+    /// y la limpieza inmediata de cadaveres en BM.
     /// </summary>
     internal sealed class BagsConfig
     {
         public readonly float Radius;
         public readonly bool BloodMoonOnly;
+        public readonly bool DespawnCorpsesOnBloodMoon;
 
         public static BagsConfig Current;
 
-        private BagsConfig(float radius, bool bloodMoonOnly)
+        private BagsConfig(float radius, bool bloodMoonOnly, bool despawnCorpsesOnBloodMoon)
         {
             Radius = radius;
             BloodMoonOnly = bloodMoonOnly;
+            DespawnCorpsesOnBloodMoon = despawnCorpsesOnBloodMoon;
         }
 
         public static bool TryLoad(string modPath, out BagsConfig config)
@@ -34,7 +37,7 @@ namespace BloodMoonBags
             string path = Path.Combine(modPath, "config.xml");
             if (!File.Exists(path))
             {
-                config = new BagsConfig(50f, true);
+                config = new BagsConfig(50f, true, true);
                 Log.Warning("[BMB] config.xml no encontrado; defaults");
                 return true;
             }
@@ -60,7 +63,8 @@ namespace BloodMoonBags
             bool ok = true;
             float radius = FloatAttr(root, "Radius", 50f, 1f, 100f, 50f, ref ok);
             bool bloodMoonOnly = BoolAttr(root, "BloodMoonOnly", true, ref ok);
-            WarnUnknown(root, "Radius", "BloodMoonOnly");
+            bool despawnCorpses = BoolAttr(root, "DespawnCorpsesOnBloodMoon", true, ref ok);
+            WarnUnknown(root, "Radius", "BloodMoonOnly", "DespawnCorpsesOnBloodMoon");
 
             if (!ok)
             {
@@ -68,7 +72,7 @@ namespace BloodMoonBags
                 return false;
             }
 
-            config = new BagsConfig(radius, bloodMoonOnly);
+            config = new BagsConfig(radius, bloodMoonOnly, despawnCorpses);
             return true;
         }
 

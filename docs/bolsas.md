@@ -4,7 +4,7 @@ Configuración: `BloodMoonBags/config.xml`. Raíz obligatoria: `<BloodMoonBags>`
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<BloodMoonBags Radius="50" BloodMoonOnly="true" />
+<BloodMoonBags Radius="50" BloodMoonOnly="true" DespawnCorpsesOnBloodMoon="true" />
 ```
 
 ## Qué hay dentro
@@ -31,9 +31,11 @@ El servidor intercepta `Entity.DropBagServer` justo antes de crear la entidad bo
 
 Al abrir una bolsa (`ItemActionOpenLootBundle.ExecuteInstantAction`), el parche intercepta los ítems `bmpBag*` y delega la generación del loot al servidor (`NetPackageOpenBagRequest` / `NetPackageOpenBagResponse`, o ejecución directa si es host/singleplayer). El servidor mapea el índice fijo de la bolsa (`0..8`) a su lista `zPack*`, dispara `onSelfOpenLootContainer` / `onSelfLootContainer` y `BuffActions`, y llama a `LootContainer.Spawn` con `ignoreLootAbundance = false`, `useUnmodifiedLootstage`, `GetHighestPartyLootStage(0, 0)`, etiquetas de la entidad bolsa y todos los buffs, perks, libros y equipo sincronizados del jugador. Los ítems resultantes se añaden al inventario del jugador (o caen al suelo si está lleno).
 
+Si `DespawnCorpsesOnBloodMoon="true"`, un `Postfix` en `EntityAlive.OnEntityDeath` marca los enemigos (`EntityEnemy`) para descarga inmediata (`Disintegrate` + `MarkToUnload`) solo en servidor y solo cuando `BloodMoonActive` es `true`, después de otorgar muerte/eventos/bolsas.
+
 ## Validación y fallos
 
-- Archivo ausente: defaults (radio 50, solo BM) + warning; el mod sigue.
+- Archivo ausente: defaults (radio 50, solo BM, despawn BM) + warning; el mod sigue.
 - XML mal formado, raíz distinta de `BloodMoonBags` o valor no parseable: error; no se instala el parche.
 - Atributo desconocido: warning; se ignora.
 - Bloque `bmpBagCollectorChest` ausente: error una vez en el log y bolsas vanilla.

@@ -133,9 +133,9 @@ cp -r "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
 
 cat > "$MODDIR/config.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
-<BloodMoonBags Radius="40" BloodMoonOnly="false" />
+<BloodMoonBags Radius="40" BloodMoonOnly="false" DespawnCorpsesOnBloodMoon="true" />
 XML
-run_case bags-on "[BMB] bolsas on radio=40 solo_bm=False loot=servidor"
+run_case bags-on "[BMB] bolsas on radio=40 solo_bm=False loot=servidor despawn_bm=True"
 run_client bags-client "UIAtlas ItemIconAtlas: Pack took"
 
 printf '%s\n' '<BloodMoonBags Radius="40"' > "$MODDIR/config.xml"

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Despawn inmediato de cadáveres enemigos durante la Blood Moon en BloodMoonBags (`DespawnCorpsesOnBloodMoon`).
+
 ## [1.0.0] - 2026-12-04 (2865b42)
 
 ### Added

@@ -2,9 +2,13 @@
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-04 (23619a0)
+
 ### Fixed
 
 - Hash SHA-256 de cliente Windows (`V.3.40.10`) reconocido sin advertencia en BloodMoonBags y BloodMoonPerf, y marcado explícito del cofre recolector como modificado (`SetModified`) al guardar bolsas en BloodMoonBags.
+
+**Full changelog:** <https://github.com/srnoob2570/7D2D-bloodmoon-perf/compare/v1.3.1...v1.3.2>
 
 ## [1.3.1] - 2026-12-04 (41a9a5d)
 

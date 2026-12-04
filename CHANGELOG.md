@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Caché por frame del frustum visual, throttling por distancia (`LodDistanceMeters`/`LodIntervalFrames`) e interfaz de configuración en Gears (`ModSettings.xml`) para BloodMoonPerf.
+
 ### Fixed
 
 - Apertura de bolsas bloqueada cuando la mochila no tiene huecos libres (sin consumir la bolsa) y agrupación de sobrantes en un único `DroppedLootContainer` en BloodMoonBags.

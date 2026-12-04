@@ -48,8 +48,11 @@ namespace BloodMoonPerf
                     " budget_ms=" + config.BudgetMilliseconds.ToString("0.###", CultureInfo.InvariantCulture) +
                     " visual=" + config.VisualLevel +
                     " test=" + config.AllowTestMode +
+                    " lod_m=" + config.LodDistanceMeters.ToString("0.###", CultureInfo.InvariantCulture) +
+                    " lod_n=" + config.LodIntervalFrames +
                     " diag=" + config.DiagnosticsEnabled +
-                    " interval=" + config.IntervalSeconds.ToString("0.###", CultureInfo.InvariantCulture));
+                    " interval=" + config.IntervalSeconds.ToString("0.###", CultureInfo.InvariantCulture) +
+                    " gears=" + config.LoadedFromGears);
 
                 if (_dedicated)
                 {
@@ -112,6 +115,7 @@ namespace BloodMoonPerf
         public void OnGameStarting(ref ModEvents.SGameStartingData data)
         {
             if (!_initialized) return;
+            Config.RefreshLiveFromGears();
             Log.Out("[BMP] GameStarting AsServer=" + data.AsServer);
         }
 

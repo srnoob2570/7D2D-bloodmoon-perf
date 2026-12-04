@@ -55,14 +55,16 @@ Para dedicado, la cola y los visuales quedan inertes. Las bolsas son otro mod (`
 
 ## Configuración
 
-`BloodMoonPerf/config.xml`. Los cambios requieren reiniciar.
+Si tienes **`Gears`** instalado, puedes configurar todo desde la interfaz del juego en **`MODS` → `BloodMoonPerf`** (`ModSettings.xml`). Si cambias `DrainReady`, `NoSyncLoad`, `CompletionBudget`, `Visual Level` o `Diagnostics`, reinicia el juego para aplicar los parches; `BudgetMilliseconds`, `LodDistanceMeters` y `LodIntervalFrames` se actualizan también al cargar partida.
+
+Sin `Gears` (o como base cuando no has guardado ajustes en `Gears`), se lee `BloodMoonPerf/config.xml` (requiere reiniciar):
 
 ```xml
 <BloodMoonPerf>
   <Queue DrainReady="false" NoSyncLoad="false" />
   <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
   <Fairness Enabled="false" />
-  <Visual Level="0" AllowTestMode="false" />
+  <Visual Level="0" AllowTestMode="false" LodDistanceMeters="0" LodIntervalFrames="2" />
   <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>
 ```

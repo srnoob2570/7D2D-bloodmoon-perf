@@ -1,0 +1,40 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,english,spanish
+bmpTabQueue,UI,Menu,x,,Queue,Cola
+bmpTabQueueDesc,UI,Menu,x,,Entity async instantiation queue settings (pure client only).,Ajustes de la cola asíncrona de entidades (solo cliente puro).
+bmpCatQueue,UI,Menu,x,,Entity Queue,Cola de entidades
+bmpCatQueueDesc,UI,Menu,x,,Controls snapshot draining and synchronous load behavior.,Controla el drenaje con snapshot y las cargas síncronas.
+bmpDrainReady,UI,Menu,x,,DrainReady (P0),DrainReady (P0)
+bmpDrainReadyDesc,UI,Menu,x,,Process ready entity handles without stalling on unready heads. Pure client only; restart required.,Procesa handles listos sin bloquearse por la cabeza de la cola. Solo cliente puro; requiere reinicio.
+bmpNoSyncLoad,UI,Menu,x,,NoSyncLoad (Experimental),NoSyncLoad (Experimental)
+bmpNoSyncLoadDesc,UI,Menu,x,,Prevents World.GetEntity from forcing synchronous loads. May return null; restart required.,Evita que World.GetEntity fuerce cargas síncronas. Puede devolver null; requiere reinicio.
+bmpCatBudget,UI,Menu,x,,Completion Budget (P3),Presupuesto de cola (P3)
+bmpCatBudgetDesc,UI,Menu,x,,Limits time spent completing entities per frame.,Limita el tiempo dedicado a completar entidades por frame.
+bmpBudgetEnabled,UI,Menu,x,,CompletionBudget,CompletionBudget
+bmpBudgetEnabledDesc,UI,Menu,x,,Enable soft frame budget for entity queue completion. Requires DrainReady; restart required.,Activa presupuesto blando por frame al vaciar la cola. Requiere DrainReady; requiere reinicio.
+bmpBudgetMs,UI,Menu,x,,Budget (ms),Presupuesto (ms)
+bmpBudgetMsDesc,UI,Menu,x,,Target time in milliseconds per queue update pass (0.5 - 5.0 ms).,Tiempo objetivo en milisegundos por pasada de cola (0.5 - 5.0 ms).
+bmpTabVisual,UI,Menu,x,,Visual,Visual
+bmpTabVisualDesc,UI,Menu,x,,Zombie animation and ragdoll culling settings.,Ajustes de reducción de animación y ragdoll en zombis.
+bmpCatVisual,UI,Menu,x,,Visual Culling (P5),Reducción visual (P5)
+bmpCatVisualDesc,UI,Menu,x,,Skips or throttles off-camera and distant zombie animations.,Omite o espacia animaciones de zombis fuera de cámara o lejanos.
+bmpVisualLevel,UI,Menu,x,,Visual Level,Nivel visual
+bmpVisualLevelDesc,UI,Menu,x,,0=Off, 1=Remote Ragdoll, 2=Remote Anim, 3=L2 + Local LateUpdate, 4=Test. Restart required.,0=Off, 1=Ragdoll remoto, 2=Anim remota, 3=L2 + LateUpdate local, 4=Test. Requiere reinicio.
+bmpVisualLevelOpt0,UI,Menu,x,,0 - Off,0 - Apagado
+bmpVisualLevelOpt1,UI,Menu,x,,1 - Remote Ragdoll,1 - Ragdoll remoto
+bmpVisualLevelOpt2,UI,Menu,x,,2 - Remote Anim,2 - Animación remota
+bmpVisualLevelOpt3,UI,Menu,x,,3 - Remote + Local,3 - Remoto + Local
+bmpVisualLevelOpt4,UI,Menu,x,,4 - Test Mode,4 - Modo test
+bmpAllowTestMode,UI,Menu,x,,Allow Test Mode,Permitir modo test
+bmpAllowTestModeDesc,UI,Menu,x,,Required for Visual Level 4 (disables Animator on remote zombies). Restart required.,Obligatorio para Nivel visual 4 (desactiva Animator en remotos). Requiere reinicio.
+bmpLodDistanceMeters,UI,Menu,x,,LOD Distance (m),Distancia LOD (m)
+bmpLodDistanceMetersDesc,UI,Menu,x,,Distance beyond which visible zombies throttle animation in Levels 2-3 (0 = off).,Distancia desde la que zombis visibles espacian animación en niveles 2-3 (0 = apagado).
+bmpLodIntervalFrames,UI,Menu,x,,LOD Interval (frames),Intervalo LOD (frames)
+bmpLodIntervalFramesDesc,UI,Menu,x,,Run animation updates every 1-in-N frames beyond LOD distance (2 - 6).,Actualiza animación cada 1 de N frames más allá de la distancia LOD (2 - 6).
+bmpTabDiagnostics,UI,Menu,x,,Diagnostics,Diagnóstico
+bmpTabDiagnosticsDesc,UI,Menu,x,,1 Hz CSV telemetry settings.,Ajustes de telemetría CSV a 1 Hz.
+bmpCatDiagnostics,UI,Menu,x,,CSV Diagnostics,Diagnóstico CSV
+bmpCatDiagnosticsDesc,UI,Menu,x,,Writes per-second queue and visual counters to BloodMoonPerf/diagnostics/.,Escribe contadores por segundo en BloodMoonPerf/diagnostics/.
+bmpDiagEnabled,UI,Menu,x,,Diagnostics Enabled,Diagnóstico activo
+bmpDiagEnabledDesc,UI,Menu,x,,Write BloodMoonPerf diagnostic CSV. Restart required.,Escribe el CSV de diagnóstico de BloodMoonPerf. Requiere reinicio.
+bmpDiagInterval,UI,Menu,x,,Interval (s),Intervalo (s)
+bmpDiagIntervalDesc,UI,Menu,x,,Sampling interval in seconds (0.5 - 60.0). Restart required.,Intervalo de muestreo en segundos (0.5 - 60.0). Requiere reinicio.

@@ -13,10 +13,17 @@ install_mod() {
   cp -f "$src/ModInfo.xml" "$target/ModInfo.xml"
   cp -f "$src/config.xml" "$target/config.xml"
   cp -f "$src/$name.dll" "$target/$name.dll"
+  if [ -f "$src/ModSettings.xml" ]; then
+    cp -f "$src/ModSettings.xml" "$target/ModSettings.xml"
+  fi
   if [ -d "$src/Config" ]; then
     mkdir -p "$target/Config"
-    cp -f "$src"/Config/*.xml "$target/Config/"
-    cp -f "$src"/Config/Localization.csv "$target/Config/"
+    if compgen -G "$src/Config/*.xml" >/dev/null; then
+      cp -f "$src"/Config/*.xml "$target/Config/"
+    fi
+    if [ -f "$src/Config/Localization.csv" ]; then
+      cp -f "$src/Config/Localization.csv" "$target/Config/"
+    fi
   fi
   if [ -d "$src/UIAtlases" ]; then
     rm -rf "$target/UIAtlases"

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModSettings version="2">
+  <Global>
+    <Tab name="Queue" displayKey="bmpTabQueue" tooltipKey="bmpTabQueueDesc">
+      <Description key="bmpTabQueueDesc" />
+      <Category name="Queue" displayKey="bmpCatQueue">
+        <Description key="bmpCatQueueDesc" />
+        <Switch name="DrainReady" displayKey="bmpDrainReady" type="bool" defaultValue="false">
+          <Description key="bmpDrainReadyDesc" />
+          <Buttons left="Off" right="On" />
+          <RestartScope scope="Restart" />
+        </Switch>
+        <Switch name="NoSyncLoad" displayKey="bmpNoSyncLoad" type="bool" defaultValue="false">
+          <Description key="bmpNoSyncLoadDesc" />
+          <Buttons left="Off" right="On" />
+          <RestartScope scope="Restart" />
+        </Switch>
+      </Category>
+      <Category name="CompletionBudget" displayKey="bmpCatBudget">
+        <Description key="bmpCatBudgetDesc" />
+        <Switch name="Enabled" displayKey="bmpBudgetEnabled" type="bool" defaultValue="false">
+          <Description key="bmpBudgetEnabledDesc" />
+          <Buttons left="Off" right="On" />
+          <RestartScope scope="Restart" />
+        </Switch>
+        <Slider name="BudgetMilliseconds" displayKey="bmpBudgetMs" type="float" defaultValue="2.0">
+          <Description key="bmpBudgetMsDesc" />
+          <Incremental increment="0.5" minValue="0.5" maxValue="5.0" />
+          <Formatter ui="0.0 ms" serialize="0.0" />
+        </Slider>
+      </Category>
+    </Tab>
+
+    <Tab name="Visual" displayKey="bmpTabVisual" tooltipKey="bmpTabVisualDesc">
+      <Description key="bmpTabVisualDesc" />
+      <Category name="Visual" displayKey="bmpCatVisual">
+        <Description key="bmpCatVisualDesc" />
+        <Selector name="Level" displayKey="bmpVisualLevel" type="int" defaultValue="0">
+          <Description key="bmpVisualLevelDesc" />
+          <List allowedValues="0,1,2,3,4" />
+          <LocalizationPrefix prefix="bmpVisualLevelOpt" />
+          <RestartScope scope="Restart" />
+        </Selector>
+        <Switch name="AllowTestMode" displayKey="bmpAllowTestMode" type="bool" defaultValue="false">
+          <Description key="bmpAllowTestModeDesc" />
+          <Buttons left="Off" right="On" />
+          <RestartScope scope="Restart" />
+        </Switch>
+        <Slider name="LodDistanceMeters" displayKey="bmpLodDistanceMeters" type="float" defaultValue="0">
+          <Description key="bmpLodDistanceMetersDesc" />
+          <Incremental increment="2" minValue="0" maxValue="100" />
+          <Formatter ui="0 m" serialize="0" />
+        </Slider>
+        <Selector name="LodIntervalFrames" displayKey="bmpLodIntervalFrames" type="int" defaultValue="2">
+          <Description key="bmpLodIntervalFramesDesc" />
+          <Incremental increment="1" minValue="2" maxValue="6" />
+        </Selector>
+      </Category>
+    </Tab>
+
+    <Tab name="Diagnostics" displayKey="bmpTabDiagnostics" tooltipKey="bmpTabDiagnosticsDesc">
+      <Description key="bmpTabDiagnosticsDesc" />
+      <Category name="Diagnostics" displayKey="bmpCatDiagnostics">
+        <Description key="bmpCatDiagnosticsDesc" />
+        <Switch name="Enabled" displayKey="bmpDiagEnabled" type="bool" defaultValue="true">
+          <Description key="bmpDiagEnabledDesc" />
+          <Buttons left="Off" right="On" />
+          <RestartScope scope="Restart" />
+        </Switch>
+        <Slider name="IntervalSeconds" displayKey="bmpDiagInterval" type="float" defaultValue="1.0">
+          <Description key="bmpDiagIntervalDesc" />
+          <Incremental increment="0.5" minValue="0.5" maxValue="60.0" />
+          <Formatter ui="0.0 s" serialize="0.0" />
+          <RestartScope scope="Restart" />
+        </Slider>
+      </Category>
+    </Tab>
+  </Global>
+</ModSettings>

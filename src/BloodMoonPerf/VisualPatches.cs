@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
@@ -68,7 +69,10 @@ namespace BloodMoonPerf
             if (q11 != null && !Patch(harmony, q11, "ModelLatePrefix", null, ref patches)) return patches;
             if (q12 != null && !Patch(harmony, q12, "ZombieLatePrefix", null, ref patches)) return patches;
 
-            Log.Out("[BMP] Visual on level=" + ActiveLevel + " patches=" + patches);
+            Log.Out("[BMP] Visual on level=" + ActiveLevel +
+                " lod_m=" + cfg.LodDistanceMeters.ToString("0.#", CultureInfo.InvariantCulture) +
+                " lod_n=" + cfg.LodIntervalFrames +
+                " patches=" + patches);
             return patches;
         }
 
@@ -129,10 +133,22 @@ namespace BloodMoonPerf
                 }
 
                 if (ActiveLevel != 2 && ActiveLevel != 3) return true;
-                if (!BloodMoonPerfMod.IsPureClient() || !entity.isEntityRemote) return true;
-                if (Visibility.IsCameraVisible(entity)) return true;
-                Counters.AnimUpdatesSkippedInterval++;
-                return false;
+                bool remoteClient = BloodMoonPerfMod.IsPureClient() && entity.isEntityRemote;
+                if (!Visibility.IsCameraVisible(entity))
+                {
+                    if (!remoteClient) return true;
+                    Counters.AnimUpdatesSkippedInterval++;
+                    return false;
+                }
+
+                // En cámara: si LodDistanceMeters > 0, reduce frecuencia en zombis lejanos
+                // (remotos en L2/L3 y también locales en L3) sin saltar muertes, ragdoll ni hits.
+                if ((remoteClient || ActiveLevel == 3) && !__instance.IsAnimationHitRunning() && ShouldSkipLod(entity))
+                {
+                    Counters.AnimUpdatesSkippedInterval++;
+                    return false;
+                }
+                return true;
             }
             catch (Exception e)
             {
@@ -167,9 +183,12 @@ namespace BloodMoonPerf
                 if (!(entity is EntityZombie)) return true;
                 if (entity.isEntityRemote) return true;
                 if (__instance.IsRagdollActive || __instance.ragdollIsBlending) return true;
-                if (Visibility.IsCameraVisible(entity)) return true;
-                Counters.LateUpdatesSkippedInterval++;
-                return false;
+                if (!Visibility.IsCameraVisible(entity) || ShouldSkipLod(entity as EntityAlive))
+                {
+                    Counters.LateUpdatesSkippedInterval++;
+                    return false;
+                }
+                return true;
             }
             catch (Exception e)
             {
@@ -192,6 +211,21 @@ namespace BloodMoonPerf
             {
                 return OnError(e);
             }
+        }
+
+        private static bool ShouldSkipLod(EntityAlive entity)
+        {
+            Config cfg = Config.Current;
+            if (cfg == null || cfg.LodDistanceMeters <= 0f || cfg.LodIntervalFrames <= 1) return false;
+            if (entity == null || entity.IsDead()) return false;
+            if (entity.emodel != null && (entity.emodel.IsRagdollActive || entity.emodel.ragdollIsBlending)) return false;
+
+            float distSq;
+            if (!Visibility.TryGetCameraDistanceSq(entity, out distSq)) return false;
+            float threshold = cfg.LodDistanceMeters * cfg.LodDistanceMeters;
+            if (distSq < threshold) return false;
+
+            return ((Time.frameCount + entity.entityId) & 0x7fffffff) % cfg.LodIntervalFrames != 0;
         }
 
         public static bool OnError(Exception e)

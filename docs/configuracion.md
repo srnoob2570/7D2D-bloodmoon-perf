@@ -1,6 +1,8 @@
 # Configuración de BloodMoonPerf
 
-Archivo: `BloodMoonPerf/config.xml`. Raíz obligatoria: `<BloodMoonPerf>`. Los cambios se leen al arrancar; **no hay recarga en caliente**.
+Archivo base: `BloodMoonPerf/config.xml`. Raíz obligatoria: `<BloodMoonPerf>`.
+
+Si el mod **`Gears`** está instalado, `BloodMoonPerf` expone sus opciones en el menú **`MODS` → `BloodMoonPerf`** mediante `ModSettings.xml` y `Config/Localization.csv`, y prioriza los valores guardados en `Gears/ModSettings.xml`. Cambiar parches (`DrainReady`, `NoSyncLoad`, `CompletionBudget.Enabled`, `Visual.Level`, `Diagnostics`) requiere reiniciar el juego; `BudgetMilliseconds`, `LodDistanceMeters` y `LodIntervalFrames` se refrescan también al iniciar partida. Sin `Gears`, solo se usa `config.xml`.
 
 La configuración de bolsas está en el otro mod: [bolsas.md](bolsas.md).
 
@@ -10,7 +12,7 @@ La configuración de bolsas está en el otro mod: [bolsas.md](bolsas.md).
   <Queue DrainReady="false" NoSyncLoad="false" />
   <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
   <Fairness Enabled="false" />
-  <Visual Level="0" AllowTestMode="false" />
+  <Visual Level="0" AllowTestMode="false" LodDistanceMeters="0" LodIntervalFrames="2" />
   <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>
 ```
@@ -45,6 +47,8 @@ Sin `NoSyncLoad`, `EnsureEntity` puede completar fuera del presupuesto; el CSV m
 | --- | --- | --- |
 | `Level` | `0` | 0 off; 1 ragdoll remoto fuera de cámara; 2 animación remota fuera de cámara; 3 nivel 2 + cosmético local; 4 test de techo. |
 | `AllowTestMode` | `false` | Obligatorio para `Level=4`. Si falta, el nivel se fuerza a 0 con error. |
+| `LodDistanceMeters` | `0` | Opcional (0-100 m; 0 off). En niveles 2-3, reduce la frecuencia de actualización visual de zombis visibles más allá de esta distancia (p. ej. `16.0`). |
+| `LodIntervalFrames` | `2` | Rango 2-6. Cadencia en frames (1 de cada N) para zombis visibles más allá de `LodDistanceMeters`, sin saltar golpes, muerte ni ragdoll. |
 
 - **Nivel 1:** salta `StartRagdoll` solo en zombis remotos muertos y fuera de cámara. El cadáver queda en la última pose hasta el despawn. No toca knockdowns vivos ni ragdolls locales.
 - **Nivel 2:** salta `AvatarZombieController.Update` en remotos fuera de cámara. Mantiene `LateUpdate` (muerte/levantada/partículas). Al volver a cámara, el siguiente `Update` reanuda; puede haber salto de pose. Reafirma `CullUpdateTransforms` tras un knockdown; nunca usa `CullCompletely`.

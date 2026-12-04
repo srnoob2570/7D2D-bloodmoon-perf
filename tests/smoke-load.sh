@@ -64,7 +64,8 @@ if [ "$TARGET" = "all" ] || [ "$TARGET" = "BloodMoonPerf" ]; then
 # --- BloodMoonPerf (cliente) ---
 MODDIR="$TEST/userdata/Mods/BloodMoonPerf"
 mkdir -p "$MODDIR"
-cp "$ROOT/BloodMoonPerf/ModInfo.xml" "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" "$MODDIR/"
+cp -r "$ROOT/BloodMoonPerf/ModInfo.xml" "$ROOT/BloodMoonPerf/ModSettings.xml" \
+  "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" "$ROOT/BloodMoonPerf/Config" "$MODDIR/"
 
 rm -f "$MODDIR/config.xml"
 run_case perf-missing-config "[BMP] config.xml no encontrado"
@@ -131,11 +132,56 @@ cat > "$MODDIR/config.xml" <<'XML'
 <BloodMoonPerf>
   <Queue DrainReady="true" NoSyncLoad="true" />
   <CompletionBudget Enabled="true" BudgetMilliseconds="2.0" />
-  <Visual Level="2" AllowTestMode="false" />
+  <Visual Level="2" AllowTestMode="false" LodDistanceMeters="16.0" LodIntervalFrames="2" />
   <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>
 XML
 run_client perf-client-patches "[BMP] parches cola=5 visuales=2 diagnostico=3"
+grep -Fq -- "[BMP] Visual on level=2 lod_m=16 lod_n=2 patches=2" "$TEST/perf-client-patches.log" || die "perf-client-patches: no aparecio lod_m=16 lod_n=2"
+
+mkdir -p "$TEST/userdata/Mods/00000-Gears" "$TEST/userdata/Gears"
+cat > "$TEST/userdata/Mods/00000-Gears/ModInfo.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<xml><Name value="Gears" /><DisplayName value="Gears" /><Version value="8.0.0" /><Description value="stub" /><Author value="test" /></xml>
+XML
+cat > "$TEST/userdata/Gears/ModSettings.xml" <<'XML'
+<ModSettings>
+  <Mod name="BloodMoonPerf">
+    <Tab name="Queue">
+      <Category name="Queue">
+        <Setting name="DrainReady" value="true" />
+      </Category>
+      <Category name="CompletionBudget">
+        <Setting name="Enabled" value="true" />
+        <Setting name="BudgetMilliseconds" value="3.5" />
+      </Category>
+    </Tab>
+    <Tab name="Visual">
+      <Category name="Visual">
+        <Setting name="Level" value="3" />
+        <Setting name="LodDistanceMeters" value="24" />
+        <Setting name="LodIntervalFrames" value="3" />
+      </Category>
+    </Tab>
+    <Tab name="Diagnostics">
+      <Category name="Diagnostics">
+        <Setting name="Enabled" value="false" />
+      </Category>
+    </Tab>
+  </Mod>
+</ModSettings>
+XML
+cat > "$MODDIR/config.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<BloodMoonPerf>
+  <Queue DrainReady="false" NoSyncLoad="false" />
+  <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
+  <Visual Level="0" AllowTestMode="false" />
+  <Diagnostics Enabled="true" IntervalSeconds="1.0" />
+</BloodMoonPerf>
+XML
+run_case perf-gears-override "[BMP] config: drain=True nosync=False budget=True budget_ms=3.5 visual=3 test=False lod_m=24 lod_n=3 diag=False interval=1 gears=True"
+rm -rf "$TEST/userdata/Mods/00000-Gears" "$TEST/userdata/Gears"
 fi
 
 if [ "$TARGET" = "all" ] || [ "$TARGET" = "BloodMoonBags" ]; then

@@ -3,6 +3,6 @@
   <Queue DrainReady="false" NoSyncLoad="false" />
   <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
   <Fairness Enabled="false" />
-  <Visual Level="0" AllowTestMode="false" />
+  <Visual Level="0" AllowTestMode="false" LodDistanceMeters="0" LodIntervalFrames="2" />
   <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>

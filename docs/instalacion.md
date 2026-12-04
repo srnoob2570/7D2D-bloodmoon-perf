@@ -56,7 +56,7 @@ Copia la carpeta a:
 
 ## Dedicado
 
-`BloodMoonPerf` se carga en el servidor, comprueba versión y hash, y por defecto queda inerte: no instala parches de cola ni visuales. Para dedicado usa solo `BloodMoonBags`, que tiene su propia guía en [bolsas.md](bolsas.md).
+`BloodMoonPerf` se carga en el servidor, comprueba la versión (`V.3.40.10`), registra el SHA-256 de `Assembly-CSharp.dll` y por defecto queda inerte: no instala parches de cola ni visuales. Para dedicado usa solo `BloodMoonBags`, que tiene su propia guía en [bolsas.md](bolsas.md).
 
 ## Verificar que cargó
 
@@ -69,7 +69,7 @@ En el log del cliente (`~/.local/share/7DaysToDie/logs/output_log_client__*.txt`
 [BMP] Visual on level=...
 ```
 
-Si ves `version no soportada`, `hash no coincide` o `config invalida`, el mod quedó inerte. Revisa la versión del juego y el `config.xml`; no fuerces el arranque con otra build.
+Si ves `version no soportada` o `config invalida`, el mod quedó inerte. Revisa la versión del juego y el `config.xml`; no fuerces el arranque con otra build. En Windows y servidores dedicados es normal ver un aviso con otro SHA-256 de `Assembly-CSharp.dll`; no detiene el mod mientras la versión sea `V.3.40.10`.
 
 En dedicado debe aparecer `rol=dedicado`. No deben aparecer líneas de parches de cola o visuales.
 
@@ -84,7 +84,7 @@ El save no se modifica. Si algo fue mal, restaura la copia de seguridad y revisa
 ## Problemas frecuentes
 
 - **El mod no aparece en el log.** EAC sigue activo, la carpeta está en el lugar equivocado o el DLL no se cargó. Revisa `ModInfo.xml` y la ruta.
-- **`hash no coincide`.** El juego se actualizó o el `Assembly-CSharp.dll` no es b10. Esta beta solo soporta la build indicada.
+- **`version no soportada`.** El juego se actualizó o no es b10 (`V.3.40.10`). Esta beta solo soporta la build indicada.
 - **`config invalida`.** Hay XML mal formado, raíz distinta de `BloodMoonPerf` o un booleano no válido. Corrige o borra `config.xml` para volver a defaults.
 - **`Diagnostics off`.** La carpeta del mod no es escribible. Usa una instalación de usuario, no una carpeta protegida.
 - **Conflicto con otro mod.** Retira el otro mod o deja BloodMoonPerf off y reporta el nombre y la versión.

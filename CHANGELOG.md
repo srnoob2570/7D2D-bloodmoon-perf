@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Carga bloqueada en Windows y servidores dedicados cuando el SHA-256 de `Assembly-CSharp.dll` difería del cliente Linux en BloodMoonBags y BloodMoonPerf; ahora se registra el hash en el log sin impedir el arranque en la versión soportada.
+
 ## [1.3.0] - 2026-12-04 (0c0e4e1)
 
 ### Added

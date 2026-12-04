@@ -26,7 +26,7 @@ P4/Fairness (reparto por categorías) **no está incluido** en 0.9.0-beta.1. El 
 - EAC **desactivado** en el cliente. Con EAC activo, el juego no carga el mod.
 - Copia de seguridad del save antes de probar cualquier mod.
 
-El mod comprueba la versión y el SHA-256 de `Assembly-CSharp.dll` al arrancar. Si no coinciden, se queda inerte y lo escribe en el log; no intenta parchear otra build.
+El mod comprueba la versión (`V.3.40.10`) y las firmas de los métodos al arrancar. Si no coinciden, se queda inerte y lo escribe en el log; también registra el SHA-256 de `Assembly-CSharp.dll` para diagnóstico (en Windows y dedicados emite un aviso si difiere del de referencia Linux, sin bloquear el arranque).
 
 ## Instalación
 
@@ -126,7 +126,7 @@ El wizard actualiza la versión de `BloodMoonBags`, compila, empaqueta, corre el
 - El nivel 1 deja el cadáver en la última pose si se salta el ragdoll fuera de cámara; el cadáver desaparece con el despawn.
 - El nivel 2 congela timers de animación mientras el zombi está fuera de cámara; al volver puede haber un salto de pose.
 - El nivel 4 desactiva Animator y puede romper muerte, ragdoll y levantada; es solo de test.
-- El mod está atado a la build b10. Un update del juego requiere revisar firmas y hash.
+- El mod está atado a la build b10 (`V.3.40.10`). Un update del juego requiere revisar versión y firmas.
 - Puede coincidir con otros mods que parcheen `EntityAsyncManager`, `EModelBase` o `AvatarZombieController`; probar con la lista real y documentar conflictos.
 - Sin banco de 3 pasadas no hay claim de FPS. Un banco de 1 cliente no es el gate de 7-8 jugadores.
 

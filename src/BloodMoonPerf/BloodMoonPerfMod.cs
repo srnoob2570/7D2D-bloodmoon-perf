@@ -11,7 +11,7 @@ namespace BloodMoonPerf
     {
         public const string Version = "0.9.0-beta.1";
         public const string GameSerial = "V.3.40.10";
-        private const string ExpectedSha = "749676b925e515bf79734715ecc76e68cb9fe52092fe4e154e67612a2b7de8e2";
+        private const string ReferenceSha = "749676b925e515bf79734715ecc76e68cb9fe52092fe4e154e67612a2b7de8e2";
         private const string HarmonyId = "com.srnoob.bloodmoonperf";
 
         private static Harmony _harmony;
@@ -32,7 +32,7 @@ namespace BloodMoonPerf
                     Log.Error("[BMP] version no soportada: " + serial + " (esperado " + GameSerial + "); mod inerte");
                     return;
                 }
-                if (!CheckAssemblyHash()) return;
+                LogAssemblyHash();
 
                 Config config;
                 string path = _modInstance != null ? _modInstance.Path : null;
@@ -159,15 +159,15 @@ namespace BloodMoonPerf
             catch { return "?"; }
         }
 
-        private static bool CheckAssemblyHash()
+        private static void LogAssemblyHash()
         {
             string location = null;
             try { location = typeof(GameManager).Assembly.Location; }
             catch { }
             if (string.IsNullOrEmpty(location) || !File.Exists(location))
             {
-                Log.Error("[BMP] Assembly-CSharp sin Location; mod inerte");
-                return false;
+                Log.Warning("[BMP] Assembly-CSharp sin Location; se omite comprobacion de hash");
+                return;
             }
             try
             {
@@ -176,18 +176,21 @@ namespace BloodMoonPerf
                 {
                     byte[] hash = sha.ComputeHash(stream);
                     string actual = BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
-                    if (!string.Equals(actual, ExpectedSha, StringComparison.Ordinal))
+                    if (string.Equals(actual, ReferenceSha, StringComparison.Ordinal))
                     {
-                        Log.Error("[BMP] hash no coincide: " + actual + " (esperado " + ExpectedSha + "); mod inerte");
-                        return false;
+                        Log.Out("[BMP] Assembly-CSharp sha256=" + actual);
+                    }
+                    else
+                    {
+                        // Windows y dedicados compilan su propio Assembly-CSharp.dll para la misma build;
+                        // la compatibilidad se valida por GameSerial y firmas de metodos.
+                        Log.Warning("[BMP] Assembly-CSharp sha256=" + actual + " (referencia Linux=" + ReferenceSha + "); continuando por version " + GameSerial);
                     }
                 }
-                return true;
             }
             catch (Exception e)
             {
-                Log.Error("[BMP] hash fallo: " + e.Message + "; mod inerte");
-                return false;
+                Log.Warning("[BMP] hash no verificable: " + e.Message + "; continuando");
             }
         }
 

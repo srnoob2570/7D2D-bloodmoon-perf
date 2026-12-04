@@ -59,7 +59,7 @@ Detalle y fallos: [docs/bolsas.md](docs/bolsas.md).
 - Un cofre en un chunk descargado no se detecta aunque esté dentro del radio.
 - El loot se genera en el servidor (el cliente no puede alterarlo modificando `loot.xml` o su RNG local). Como limitación propia del protocolo vanilla de 7D2D sin EAC, la persistencia del inventario del jugador (`NetPackagePlayerInventory`) sigue siendo reportada por el cliente.
 - Abrir una pila consume solo la unidad abierta.
-- El mod está atado a la build b10. Un update del juego requiere revisar firmas y hash.
+- El mod está atado a la build b10 (`V.3.40.10`). Un update del juego requiere revisar versión y firmas.
 
 ## Verificar que cargó
 
@@ -70,7 +70,7 @@ En el log del servidor busca:
 [BMB] bolsas on radio=50 solo_bm=True loot=servidor despawn_bm=True
 ```
 
-Si aparece `hash no coincide`, `version no soportada` o `config invalida`, el mod quedó inerte.
+Si aparece `version no soportada` o `config invalida`, el mod quedó inerte. Si el SHA-256 de `Assembly-CSharp.dll` difiere del de referencia Linux (algo esperado en Windows y servidores dedicados), solo registra un aviso informativo en el log y continúa.
 
 ## Licencia
 

@@ -2,9 +2,13 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04 (a7a3636)
+
 ### Added
 
 - Despawn inmediato de cadáveres enemigos durante la Blood Moon en BloodMoonBags (`DespawnCorpsesOnBloodMoon`).
+
+**Full changelog:** <https://github.com/srnoob2570/7D2D-bloodmoon-perf/compare/v1.0.0...v1.1.0>
 
 ## [1.0.0] - 2026-12-04 (2865b42)
 

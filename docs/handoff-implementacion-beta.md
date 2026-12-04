@@ -34,11 +34,11 @@
 | SHA-256 de `Assembly-CSharp.dll` | `749676b925e515bf79734715ecc76e68cb9fe52092fe4e154e67612a2b7de8e2` |
 | Serial del juego | `Constants.cVersionInformation.SerializableString == "V.3.40.10"` |
 | Harmony | `Mods/0_TFP_Harmony/0Harmony.dll`, HarmonyX 2.13.0.0 |
-| C# decompilado | `/tmp/opencode/7dtd-src-cs/Assembly-CSharp.cs` (23 MB); usar las líneas de los research, no las de decompilaciones viejas |
-| IL de respaldo | `/tmp/opencode/b10il/assembly-csharp.il` |
+| C# decompilado | `references/Assembly-CSharp.decompiled.cs` (23 MB, local y no versionado) |
+| IL de respaldo | `/tmp/opencode/asmcs.il` (efímero; no existe en la copia de `references/`) |
 | Compilador | `mcs` 6.14.1 |
 
-`/tmp/opencode` es efímero. Si la decompilación desapareció, regenerarla con el decompilador mínimo descrito en el mapa o trabajar con el IL; no commitearla.
+`/tmp/opencode` es efímero. La decompilación vive ahora en `references/Assembly-CSharp.decompiled.cs` (no versionada); ver `references/README.md` para regenerarla.
 
 ### 1.2 Documentos que mandan
 

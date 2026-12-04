@@ -7,7 +7,7 @@ Un handoff paso a paso, ejecutable por un agente en este repo, para implementar 
 ## Notes
 
 - **Dominio:** 7 Days to Die V3.4.0 (b10), Unity 2022.3.62f2, Mono, Linux; cliente + dedicado locales en esta máquina (12 núcleos, 45 GB RAM, RX 6600). El cliente del banco se fija a 4 hilos con `taskset`.
-- **Evidencia:** mapa anterior `.scratch/bloodmoon-perf/` (P0-P7 cerrados), `docs/investigacion-tecnica.md`, `docs/protocolo-medicion.md`. La decompilación viva de b10 está en `/tmp/opencode/7dtd-src-cs/Assembly-CSharp.cs` (23 MB, generada el 30-nov-2026); el IL de respaldo, en `/tmp/opencode/b10il/assembly-csharp.il`.
+- **Evidencia:** mapa anterior `.scratch/bloodmoon-perf/` (P0-P7 cerrados), `docs/investigacion-tecnica.md`, `docs/protocolo-medicion.md`. La decompilación viva de b10 está en `references/Assembly-CSharp.decompiled.cs` (23 MB, local y no versionada); el IL de respaldo, en `/tmp/opencode/asmcs.il`.
 - **Modo:** handoff, no implementación. El mapa decide y especifica; el código arranca en un esfuerzo posterior con el documento como prompt operativo.
 - **Release:** beta/RC público en GitHub con evidencia de banco + smoke local/1-2 personas; repo público, licencia MIT. La 1.0.0 pública espera el gate real de 3 pasadas de 7-8. Si P0 falla, no se publica.
 - **Ejecutor:** un agente en este repo; varias sesiones al día. Un ticket por sesión, salvo research; reclamar con `Status: claimed` antes de trabajar. Los research se resuelven con un subagente que escribe `research/NN-slug.md`; el padre commitea y apunta desde el ticket.

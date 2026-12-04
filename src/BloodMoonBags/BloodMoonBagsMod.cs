@@ -8,7 +8,7 @@ namespace BloodMoonBags
 {
     public class BloodMoonBagsMod : IModApi
     {
-        public const string Version = "1.3.0";
+        public const string Version = "1.3.1";
         public const string GameSerial = "V.3.40.10";
         private const string ReferenceSha = "749676b925e515bf79734715ecc76e68cb9fe52092fe4e154e67612a2b7de8e2";
         private const string HarmonyId = "com.srnoob.bloodmoonbags";

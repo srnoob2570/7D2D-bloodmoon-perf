@@ -2,9 +2,13 @@
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-04 (41a9a5d)
+
 ### Fixed
 
 - Carga bloqueada en Windows y servidores dedicados cuando el SHA-256 de `Assembly-CSharp.dll` difería del cliente Linux en BloodMoonBags y BloodMoonPerf; ahora se registra el hash en el log sin impedir el arranque en la versión soportada.
+
+**Full changelog:** <https://github.com/srnoob2570/7D2D-bloodmoon-perf/compare/v1.3.0...v1.3.1>
 
 ## [1.3.0] - 2026-12-04 (0c0e4e1)
 

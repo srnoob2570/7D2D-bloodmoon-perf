@@ -14,6 +14,13 @@ mkdir -p "$TARGET"
 cp -f "$SRC/ModInfo.xml" "$TARGET/ModInfo.xml"
 cp -f "$SRC/config.xml" "$TARGET/config.xml"
 cp -f "$SRC/BloodMoonPerf.dll" "$TARGET/BloodMoonPerf.dll"
+if [ -d "$SRC/Config" ]; then
+  mkdir -p "$TARGET/Config"
+  cp -f "$SRC"/Config/*.xml "$TARGET/Config/"
+  cp -f "$SRC"/Config/Localization.csv "$TARGET/Config/"
+else
+  echo "AVISO: falta $SRC/Config; las bolsas no tendran item ni cofre" >&2
+fi
 
 echo "OK: instalado en $TARGET"
 echo "Reinicia el juego. No se toco ningun otro mod."

@@ -24,7 +24,14 @@ BloodMoonPerf/
   ModInfo.xml
   config.xml
   BloodMoonPerf.dll
+  Config/
+    items.xml
+    blocks.xml
+    recipes.xml
+    Localization.csv
 ```
+
+`Config/` es obligatorio para `Bags`: añade los ítems de bolsa, el cofre y su receta. Si esa carpeta falta, el arranque sigue, pero el parche no encuentra ítem ni cofre y la bolsa cae como vanilla.
 
 No hace falta copiar `0Harmony.dll`: el juego ya lo carga desde `Mods/0_TFP_Harmony`.
 
@@ -41,7 +48,7 @@ scripts/install.sh
 MODS_DIR="$HOME/.local/share/7DaysToDie/Mods" scripts/install.sh
 ```
 
-Copia `ModInfo.xml`, `config.xml` y `BloodMoonPerf.dll`; no borra ni modifica otros mods. Si ya tenías un `config.xml` personalizado, se sobrescribe: guárdalo antes.
+Copia `ModInfo.xml`, `config.xml`, `BloodMoonPerf.dll` y `Config/`; no borra ni modifica otros mods. Si ya tenías un `config.xml` personalizado, se sobrescribe: guárdalo antes.
 
 ## Cliente (Windows)
 
@@ -53,7 +60,7 @@ Copia la carpeta a:
 
 ## Dedicado
 
-El mod se carga en el servidor, comprueba versión y hash, y queda inerte: no instala parches de cola ni visuales. La carpeta va en:
+El mod se carga en el servidor, comprueba versión y hash, y por defecto queda inerte: no instala parches de cola ni visuales. Si activas `<Bags Enabled="true" ... />`, instala solo el parche de bolsas en el servidor. La carpeta va en:
 
 ```
 <directorio del juego>/Mods/BloodMoonPerf
@@ -61,7 +68,7 @@ El mod se carga en el servidor, comprueba versión y hash, y queda inerte: no in
 
 o en el `Mods` del directorio indicado con `-UserDataFolder`.
 
-No se necesita `config.xml` con funciones activas en dedicado; con el archivo por defecto es suficiente.
+Para que los clientes vean el ítem y el cofre, el mismo mod (con `Config/`) debe estar también en cada cliente. No se necesita `config.xml` con funciones activas en dedicado; con el archivo por defecto es suficiente.
 
 ## Verificar que cargó
 
@@ -76,7 +83,7 @@ En el log del cliente (`~/.local/share/7DaysToDie/logs/output_log_client__*.txt`
 
 Si ves `version no soportada`, `hash no coincide` o `config invalida`, el mod quedó inerte. Revisa la versión del juego y el `config.xml`; no fuerces el arranque con otra build.
 
-En dedicado debe aparecer `rol=dedicado; sin parches de cola/visuales` y no deben aparecer líneas de parches de cola o visuales.
+En dedicado debe aparecer `rol=dedicado` y, con `Bags` activo, `[BMP] bolsas on ...` y `[BMP] parches bolsas=1`. No deben aparecer líneas de parches de cola o visuales.
 
 ## Desinstalar
 

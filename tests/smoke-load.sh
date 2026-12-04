@@ -18,6 +18,7 @@ mkdir -p "$MODDIR" "$TEST/xdg"
 cp "$GAME/serverconfig.xml" "$TEST/serverconfig.xml"
 sed -i 's#<property name="ServerPort" value="26900"/>#<property name="ServerPort" value="26998"/>#' "$TEST/serverconfig.xml"
 cp "$SRC/ModInfo.xml" "$SRC/BloodMoonPerf.dll" "$MODDIR/"
+if [ -d "$SRC/Config" ]; then cp -r "$SRC/Config" "$MODDIR/Config"; fi
 
 run_case() {
   local name="$1" expect="$2" forbid="${3:-}"
@@ -69,6 +70,14 @@ cat > "$MODDIR/config.xml" <<'XML'
 </BloodMoonPerf>
 XML
 run_case defaults "[BMP] rol=dedicado"
+
+cat > "$MODDIR/config.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<BloodMoonPerf>
+  <Bags Enabled="true" Radius="40" BloodMoonOnly="false" />
+</BloodMoonPerf>
+XML
+run_case bags-dedicated "[BMP] parches bolsas=1"
 
 cat > "$MODDIR/config.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>

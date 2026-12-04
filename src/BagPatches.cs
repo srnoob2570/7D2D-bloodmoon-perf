@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+
+namespace BloodMoonPerf
+{
+    /// <summary>
+    /// Sustituye la bolsa zPack por un item apilable que se guarda en el cofre
+    /// recolector mas cercano. Solo actua en servidor; si no hay cofre con hueco,
+    /// el metodo vanilla sigue su curso y la bolsa cae como entidad.
+    /// </summary>
+    internal static class BagPatches
+    {
+        public const string ChestName = "bmpBagCollectorChest";
+
+        private const int ChestUnresolved = -2;
+        private const int ChestMissing = -1;
+
+        private static readonly Dictionary<string, string> BagItems = new Dictionary<string, string>
+        {
+            { "EntityLootContainerRegular", "bmpBagReg" },
+            { "EntityLootContainerNurse", "bmpBagNurse" },
+            { "EntityLootContainerLab", "bmpBagLab" },
+            { "EntityLootContainerUtility", "bmpBagUtility" },
+            { "EntityLootContainerSoldier", "bmpBagSoldier" },
+            { "EntityLootContainerThug", "bmpBagThug" },
+            { "EntityLootContainerStrong", "bmpBagStrong" },
+            { "EntityLootContainerBoss", "bmpBagBoss" },
+            { "EntityLootContainerPlague", "bmpBagPlague" }
+        };
+
+        public static bool Active;
+        public static int Installed;
+
+        private static int _chestBlockId = ChestUnresolved;
+        private static bool _missingChestLogged;
+        private static bool _missingItemLogged;
+        private static bool _firstCollectedLogged;
+
+        public static int Install(Harmony harmony, Config cfg)
+        {
+            Active = cfg.BagsEnabled;
+            Installed = 0;
+            _chestBlockId = ChestUnresolved;
+            _missingChestLogged = false;
+            _missingItemLogged = false;
+            _firstCollectedLogged = false;
+            if (!Active)
+            {
+                return 0;
+            }
+
+            System.Reflection.MethodInfo drop = AccessTools.Method(typeof(Entity), "DropBagServer");
+            if (drop == null)
+            {
+                Active = false;
+                Log.Error("[BMP] bolsas off: Entity.DropBagServer no encontrado");
+                return 0;
+            }
+            try
+            {
+                harmony.Patch(drop, prefix: BloodMoonPerfMod.PatchMethod(typeof(BagPatches), "DropBagPrefix"));
+                Installed = 1;
+                Log.Out("[BMP] bolsas on radio=" + cfg.BagsRadius.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) +
+                    " solo_bm=" + cfg.BagsBloodMoonOnly);
+            }
+            catch (Exception e)
+            {
+                Active = false;
+                Log.Error("[BMP] bolsas off: " + e.Message);
+            }
+            return Installed;
+        }
+
+        private static bool DropBagPrefix(Entity __instance)
+        {
+            if (!Active) return true;
+            EntityAlive alive = __instance as EntityAlive;
+            if (alive == null) return true;
+
+            World world = __instance.world;
+            if (world == null) return true;
+            ConnectionManager connection = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (connection == null || !connection.IsServer) return true;
+
+            Config cfg = Config.Current;
+            if (cfg == null) return true;
+            if (cfg.BagsBloodMoonOnly)
+            {
+                AIDirector director = world.aiDirector;
+                if (director == null || director.BloodMoonComponent == null || !director.BloodMoonComponent.BloodMoonActive)
+                {
+                    return true;
+                }
+            }
+
+            // Misma condicion que la rama zPack vanilla: probabilidad ya tirada.
+            if (__instance.lootDropProb == 0f) return true;
+
+            EntityClass entityClass = EntityClass.GetEntityClass(__instance.entityClass);
+            if (entityClass == null || entityClass.lootDrops == null || entityClass.lootDrops.Count == 0) return true;
+
+            // Si alguna variante no tiene item, se deja la rama vanilla intacta.
+            string[] candidates = new string[entityClass.lootDrops.Count];
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                string className = EntityClass.GetEntityClassName(entityClass.lootDrops[i].entityClass);
+                if (!BagItems.TryGetValue(className, out candidates[i]))
+                {
+                    return true;
+                }
+            }
+
+            int chestId = ResolveChestBlock();
+            if (chestId == ChestMissing) return true;
+
+            Vector3 pos = __instance.GetPosition();
+            TEFeatureStorage storage = FindChest(world, pos, chestId);
+            if (storage == null) return true;
+
+            string itemName = candidates.Length == 1
+                ? candidates[0]
+                : candidates[PickIndex(entityClass.lootDrops, __instance.rand)];
+
+            ItemValue item = ItemClass.GetItem(itemName);
+            if (item.type == 0)
+            {
+                if (!_missingItemLogged)
+                {
+                    _missingItemLogged = true;
+                    Log.Error("[BMP] bolsas: falta el item " + itemName + "; se usa la bolsa vanilla");
+                }
+                return true;
+            }
+
+            // FindChest garantiza un slot vacio, asi que AddItem no puede fallar aqui.
+            if (storage.ItemGrid.AddItem(new ItemStack(item, 1)) < 0) return true;
+
+            storage.Parent.NotifyListeners();
+            Counters.BagsCollected++;
+            if (!_firstCollectedLogged)
+            {
+                _firstCollectedLogged = true;
+                Log.Out("[BMP] bolsas: primera bolsa recogida en " + storage.Parent.ToWorldPos());
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Misma eleccion que EntityClass.LootDropPick, pero devolviendo el indice
+        /// para poder mapearlo. Los pesos ya vienen normalizados (suman 1). Con un
+        /// solo drop no consume RNG.
+        /// </summary>
+        private static int PickIndex(List<EntityClass.LootDrop> drops, GameRandom rand)
+        {
+            if (drops.Count == 1) return 0;
+            int index = 0;
+            float roll = rand.RandomFloat;
+            float acc = 0f;
+            for (int i = 0; i < drops.Count; i++)
+            {
+                acc += drops[i].weight;
+                if (roll <= acc)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            return index;
+        }
+
+        private static int ResolveChestBlock()
+        {
+            if (_chestBlockId != ChestUnresolved) return _chestBlockId;
+            Block block = Block.GetBlockByName(ChestName, true);
+            if (block == null)
+            {
+                _chestBlockId = ChestMissing;
+                if (!_missingChestLogged)
+                {
+                    _missingChestLogged = true;
+                    Log.Error("[BMP] bolsas: bloque " + ChestName + " no cargado; se usan bolsas vanilla");
+                }
+                return _chestBlockId;
+            }
+            _chestBlockId = block.blockID;
+            return _chestBlockId;
+        }
+
+        /// <summary>
+        /// Cofre cargado mas cercano con hueco. Solo recorre chunks cargados para
+        /// no forzar cargas con GetChunkSync durante una muerte.
+        /// </summary>
+        private static TEFeatureStorage FindChest(World world, Vector3 pos, int chestId)
+        {
+            ChunkCluster cluster = world.ChunkCache;
+            if (cluster == null || cluster.chunks == null) return null;
+
+            float radius = Config.Current.BagsRadius;
+            float radiusSq = radius * radius;
+            int minX = World.toChunkXZ(Utils.Fastfloor(pos.x - radius));
+            int maxX = World.toChunkXZ(Utils.Fastfloor(pos.x + radius));
+            int minZ = World.toChunkXZ(Utils.Fastfloor(pos.z - radius));
+            int maxZ = World.toChunkXZ(Utils.Fastfloor(pos.z + radius));
+
+            float bestSq = radiusSq;
+            TEFeatureStorage best = null;
+            for (int cx = minX; cx <= maxX; cx++)
+            {
+                for (int cz = minZ; cz <= maxZ; cz++)
+                {
+                    Chunk chunk;
+                    if (!cluster.chunks.dict.TryGetValue(WorldChunkCache.MakeChunkKey(cx, cz), out chunk) || chunk == null) continue;
+                    List<TileEntity> tiles = chunk.GetTileEntities().list;
+                    for (int i = 0; i < tiles.Count; i++)
+                    {
+                        TileEntityComposite te = tiles[i] as TileEntityComposite;
+                        if (te == null || te.blockValue.type != chestId) continue;
+                        float distSq = (te.ToWorldCenterPos() - pos).sqrMagnitude;
+                        if (distSq >= bestSq) continue;
+                        TEFeatureStorage storage = te.GetFeature<TEFeatureStorage>();
+                        if (storage == null || storage.ItemGrid == null) continue;
+                        if (!HasEmptySlot(storage.ItemGrid)) continue;
+                        bestSq = distSq;
+                        best = storage;
+                    }
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Un slot vacio basta: despues de elegir la variante, AddItem siempre
+        /// encuentra sitio. Si el cofre esta lleno, la bolsa cae como vanilla.
+        /// </summary>
+        private static bool HasEmptySlot(ItemStackGrid grid)
+        {
+            ItemStack[] items = grid.items;
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i].IsEmpty()) return true;
+            }
+            return false;
+        }
+    }
+}

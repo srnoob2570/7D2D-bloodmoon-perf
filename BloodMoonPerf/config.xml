@@ -5,4 +5,5 @@
   <Fairness Enabled="false" />
   <Visual Level="0" AllowTestMode="false" />
   <Diagnostics Enabled="false" IntervalSeconds="1.0" />
+  <Bags Enabled="false" Radius="50" BloodMoonOnly="true" />
 </BloodMoonPerf>

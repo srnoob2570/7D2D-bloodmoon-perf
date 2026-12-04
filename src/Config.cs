@@ -15,11 +15,15 @@ namespace BloodMoonPerf
         public readonly bool AllowTestMode;
         public readonly bool DiagnosticsEnabled;
         public readonly float IntervalSeconds;
+        public readonly bool BagsEnabled;
+        public readonly float BagsRadius;
+        public readonly bool BagsBloodMoonOnly;
 
         public static Config Current;
 
         private Config(bool drainReady, bool noSyncLoad, bool budgetEnabled, float budgetMs,
-            int visualLevel, bool allowTestMode, bool diagnostics, float interval)
+            int visualLevel, bool allowTestMode, bool diagnostics, float interval,
+            bool bagsEnabled, float bagsRadius, bool bagsBloodMoonOnly)
         {
             DrainReady = drainReady;
             NoSyncLoad = noSyncLoad;
@@ -29,11 +33,15 @@ namespace BloodMoonPerf
             AllowTestMode = allowTestMode;
             DiagnosticsEnabled = diagnostics;
             IntervalSeconds = interval;
+            BagsEnabled = bagsEnabled;
+            BagsRadius = bagsRadius;
+            BagsBloodMoonOnly = bagsBloodMoonOnly;
         }
 
         public static Config Defaults()
         {
-            return new Config(false, false, false, 2.0f, 0, false, false, 1.0f);
+            return new Config(false, false, false, 2.0f, 0, false, false, 1.0f,
+                false, 50f, true);
         }
 
         public static bool TryLoad(string modPath, out Config config)
@@ -72,7 +80,7 @@ namespace BloodMoonPerf
             }
 
             bool ok = true;
-            WarnUnknown(root, "BloodMoonPerf", "Queue", "CompletionBudget", "Fairness", "Visual", "Diagnostics");
+            WarnUnknown(root, "BloodMoonPerf", "Queue", "CompletionBudget", "Fairness", "Visual", "Diagnostics", "Bags");
 
             XElement queue = Section(root, "Queue");
             bool drain = false;
@@ -122,6 +130,18 @@ namespace BloodMoonPerf
                 interval = FloatAttr(diagnostics, "IntervalSeconds", 1.0f, 0.5f, 60.0f, 1.0f, ref ok);
             }
 
+            XElement bags = Section(root, "Bags");
+            bool bagsEnabled = false;
+            float bagsRadius = 50f;
+            bool bagsBloodMoonOnly = true;
+            if (bags != null)
+            {
+                WarnUnknown(bags, "Bags", "Enabled", "Radius", "BloodMoonOnly");
+                bagsEnabled = BoolAttr(bags, "Enabled", false, ref ok);
+                bagsRadius = FloatAttr(bags, "Radius", 50f, 1f, 100f, 50f, ref ok);
+                bagsBloodMoonOnly = BoolAttr(bags, "BloodMoonOnly", true, ref ok);
+            }
+
             if (!ok)
             {
                 Log.Error("[BMP] config.xml invalido; mod inerte");
@@ -148,7 +168,8 @@ namespace BloodMoonPerf
             }
 
             config = new Config(drain, noSync, budgetEnabled, budgetMs, level,
-                allowTest, diagnosticsEnabled, interval);
+                allowTest, diagnosticsEnabled, interval,
+                bagsEnabled, bagsRadius, bagsBloodMoonOnly);
             return true;
         }
 

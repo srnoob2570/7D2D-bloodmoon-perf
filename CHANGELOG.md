@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04 (2865b42)
+
 ### Added
 
 - Generación del loot de bolsas zPack en servidor al abrirlas e iconos propios en `UIAtlases` para BloodMoonBags.

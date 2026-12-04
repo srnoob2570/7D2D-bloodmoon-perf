@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-04 (0c0e4e1)
+
 ### Added
 
 - Caché por frame del frustum visual, throttling por distancia (`LodDistanceMeters`/`LodIntervalFrames`) e interfaz de configuración en Gears (`ModSettings.xml`) para BloodMoonPerf.
@@ -9,6 +11,8 @@
 ### Fixed
 
 - Apertura de bolsas bloqueada cuando la mochila no tiene huecos libres (sin consumir la bolsa) y agrupación de sobrantes en un único `DroppedLootContainer` en BloodMoonBags.
+
+**Full changelog:** <https://github.com/srnoob2570/7D2D-bloodmoon-perf/compare/v1.2.0...v1.3.0>
 
 ## [1.2.0] - 2026-12-04 (7b8267b)
 

@@ -4,7 +4,7 @@ Configuración: `BloodMoonBags/config.xml`. Raíz obligatoria: `<BloodMoonBags>`
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<BloodMoonBags Radius="50" BloodMoonOnly="true" DespawnCorpsesOnBloodMoon="true" />
+<BloodMoonBags Radius="50" BloodMoonOnly="true" DespawnCorpsesOnBloodMoon="true" DisableIzyGloves="true" />
 ```
 
 ## Qué hay dentro
@@ -32,6 +32,8 @@ El servidor intercepta `Entity.DropBagServer` justo antes de crear la entidad bo
 Al abrir una bolsa (`ItemActionOpenLootBundle.ExecuteInstantAction`), el parche intercepta los ítems `bmpBag*` y delega la generación del loot al servidor (`NetPackageOpenBagRequest` / `NetPackageOpenBagResponse`, o ejecución directa si es host/singleplayer). El servidor mapea el índice fijo de la bolsa (`0..8`) a su lista `zPack*`, dispara `onSelfOpenLootContainer` / `onSelfLootContainer` y `BuffActions`, y llama a `LootContainer.Spawn` con `ignoreLootAbundance = false`, `useUnmodifiedLootstage`, `GetHighestPartyLootStage(0, 0)`, etiquetas de la entidad bolsa y todos los buffs, perks, libros y equipo sincronizados del jugador. Los ítems resultantes se añaden al inventario del jugador (o caen al suelo si está lleno).
 
 Si `DespawnCorpsesOnBloodMoon="true"`, un `Postfix` en `EntityAlive.OnEntityDeath` marca los enemigos (`EntityEnemy`) para descarga inmediata (`Disintegrate` + `MarkToUnload`) solo en servidor y solo cuando `BloodMoonActive` es `true`, después de otorgar muerte/eventos/bolsas.
+
+Si `DisableIzyGloves="true"` y están cargados `Gears` y `Combat_Sandbox_FLTR`, en `InitMod` (antes de `ModEvents.GameAwake`) migra una sola vez `Gears/ModSettings.xml` fijando `Combat_Sandbox_FLTR.WeaponPackSettings.GlovesCategory.Enable_IZY_Gloves="Off"` y deja el marcador `.bmb_izy_gloves_migrated` en la carpeta `Gears` del usuario para no sobrescribir cambios posteriores.
 
 ## Validación y fallos
 

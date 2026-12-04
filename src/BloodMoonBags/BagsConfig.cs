@@ -15,14 +15,16 @@ namespace BloodMoonBags
         public readonly float Radius;
         public readonly bool BloodMoonOnly;
         public readonly bool DespawnCorpsesOnBloodMoon;
+        public readonly bool DisableIzyGloves;
 
         public static BagsConfig Current;
 
-        private BagsConfig(float radius, bool bloodMoonOnly, bool despawnCorpsesOnBloodMoon)
+        private BagsConfig(float radius, bool bloodMoonOnly, bool despawnCorpsesOnBloodMoon, bool disableIzyGloves)
         {
             Radius = radius;
             BloodMoonOnly = bloodMoonOnly;
             DespawnCorpsesOnBloodMoon = despawnCorpsesOnBloodMoon;
+            DisableIzyGloves = disableIzyGloves;
         }
 
         public static bool TryLoad(string modPath, out BagsConfig config)
@@ -37,7 +39,7 @@ namespace BloodMoonBags
             string path = Path.Combine(modPath, "config.xml");
             if (!File.Exists(path))
             {
-                config = new BagsConfig(50f, true, true);
+                config = new BagsConfig(50f, true, true, true);
                 Log.Warning("[BMB] config.xml no encontrado; defaults");
                 return true;
             }
@@ -64,7 +66,8 @@ namespace BloodMoonBags
             float radius = FloatAttr(root, "Radius", 50f, 1f, 100f, 50f, ref ok);
             bool bloodMoonOnly = BoolAttr(root, "BloodMoonOnly", true, ref ok);
             bool despawnCorpses = BoolAttr(root, "DespawnCorpsesOnBloodMoon", true, ref ok);
-            WarnUnknown(root, "Radius", "BloodMoonOnly", "DespawnCorpsesOnBloodMoon");
+            bool disableIzyGloves = BoolAttr(root, "DisableIzyGloves", true, ref ok);
+            WarnUnknown(root, "Radius", "BloodMoonOnly", "DespawnCorpsesOnBloodMoon", "DisableIzyGloves");
 
             if (!ok)
             {
@@ -72,7 +75,7 @@ namespace BloodMoonBags
                 return false;
             }
 
-            config = new BagsConfig(radius, bloodMoonOnly, despawnCorpses);
+            config = new BagsConfig(radius, bloodMoonOnly, despawnCorpses, disableIzyGloves);
             return true;
         }
 

@@ -41,7 +41,7 @@ scripts/install.sh
 `BloodMoonBags/config.xml`. Los cambios requieren reiniciar.
 
 ```xml
-<BloodMoonBags Radius="50" BloodMoonOnly="true" DespawnCorpsesOnBloodMoon="true" />
+<BloodMoonBags Radius="50" BloodMoonOnly="true" DespawnCorpsesOnBloodMoon="true" DisableIzyGloves="true" />
 ```
 
 | Atributo | Default | Rango | Qué hace |
@@ -49,6 +49,7 @@ scripts/install.sh
 | `Radius` | `50` | 1-100 | Distancia máxima en metros entre la muerte y el cofre. Fuera de rango usa 50. |
 | `BloodMoonOnly` | `true` | bool | Solo convierte durante la Luna de Sangre. Si es `false`, cualquier bolsa zPack va al cofre. |
 | `DespawnCorpsesOnBloodMoon` | `true` | bool | Desaparece los cadáveres de enemigos al morir solo durante la Luna de Sangre, tras entregar XP y bolsas. |
+| `DisableIzyGloves` | `true` | bool | Migración única al arrancar: si `Gears` y `Combat_Sandbox_FLTR` están cargados, fija `Enable_IZY_Gloves=Off` en `Gears/ModSettings.xml` antes de `GameAwake`. |
 
 Detalle y fallos: [docs/bolsas.md](docs/bolsas.md).
 

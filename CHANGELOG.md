@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Migración única al arrancar para desactivar `Enable_IZY_Gloves` en `Gears/ModSettings.xml` en BloodMoonBags (`DisableIzyGloves`).
+
 ### Changed
 
 - `Diagnostics` activo por defecto en BloodMoonPerf (`config.xml` y fallback de configuración).

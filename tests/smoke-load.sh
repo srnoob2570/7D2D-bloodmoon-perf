@@ -159,6 +159,36 @@ run_client bags-client "UIAtlas ItemIconAtlas: Pack took"
 
 printf '%s\n' '<BloodMoonBags Radius="40"' > "$MODDIR/config.xml"
 run_case bags-malformed "[BMB] config.xml ilegible" "[BMB] bolsas on"
+
+mkdir -p "$TEST/userdata/Mods/00000-Gears" "$TEST/userdata/Mods/zzzCombatSandboxFLTR"
+cat > "$TEST/userdata/Mods/00000-Gears/ModInfo.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<xml><Name value="Gears" /><DisplayName value="Gears" /><Version value="8.0.0" /><Description value="stub" /><Author value="test" /></xml>
+XML
+cat > "$TEST/userdata/Mods/zzzCombatSandboxFLTR/ModInfo.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<xml><Name value="Combat_Sandbox_FLTR" /><DisplayName value="FCS" /><Version value="3.4.0" /><Description value="stub" /><Author value="test" /></xml>
+XML
+cat > "$MODDIR/config.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<BloodMoonBags Radius="50" BloodMoonOnly="true" DespawnCorpsesOnBloodMoon="true" DisableIzyGloves="true" />
+XML
+mkdir -p "$TEST/userdata/Gears"
+cat > "$TEST/userdata/Gears/ModSettings.xml" <<'XML'
+<ModSettings>
+  <Mod name="Combat_Sandbox_FLTR">
+    <Tab name="WeaponPackSettings">
+      <Category name="GlovesCategory">
+        <Setting name="Enable_IZY_Gloves" value="On" />
+      </Category>
+    </Tab>
+  </Mod>
+</ModSettings>
+XML
+run_case bags-migrate-gloves "[BMB] migracion Gears: Combat_Sandbox_FLTR.Enable_IZY_Gloves=Off"
+grep -Fq 'name="Enable_IZY_Gloves" value="Off"' "$TEST/userdata/Gears/ModSettings.xml" || die "ModSettings.xml no migrado"
+[ -f "$TEST/userdata/Gears/.bmb_izy_gloves_migrated" ] || die "falta marcador de migracion"
+run_case bags-migrate-idempotent "[BMB] bolsas on" "[BMB] migracion Gears:"
 fi
 
 rm -rf "$TEST"

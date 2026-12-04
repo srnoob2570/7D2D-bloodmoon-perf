@@ -37,6 +37,7 @@ namespace BloodMoonBags
                     return;
                 }
                 BagsConfig.Current = config;
+                GearsMigration.RunIfNeeded(config);
 
                 if (!CheckHarmony()) return;
                 _harmony = new Harmony(HarmonyId);

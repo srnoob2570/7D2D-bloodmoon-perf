@@ -18,6 +18,10 @@ install_mod() {
     cp -f "$src"/Config/*.xml "$target/Config/"
     cp -f "$src"/Config/Localization.csv "$target/Config/"
   fi
+  if [ -d "$src/UIAtlases" ]; then
+    rm -rf "$target/UIAtlases"
+    cp -r "$src/UIAtlases" "$target/UIAtlases"
+  fi
   echo "OK: instalado en $target"
 }
 

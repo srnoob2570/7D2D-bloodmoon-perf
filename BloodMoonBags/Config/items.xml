@@ -8,7 +8,7 @@
 	<append xpath="/items">
 		<item name="bmpBagMaster">
 			<property name="CreativeMode" value="None"/>
-			<property name="CustomIcon" value="bodyBagYellow"/>
+			<property name="CustomIcon" value="bmpBagYellow"/>
 			<property name="DescriptionKey" value="bmpBagDesc"/>
 			<property name="HoldType" value="45"/>
 			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
@@ -28,7 +28,7 @@
 
 		<item name="bmpBagReg">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagYellow"/>
+			<property name="CustomIcon" value="bmpBagYellow"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackReg"/>
 			</property>
@@ -36,7 +36,7 @@
 
 		<item name="bmpBagNurse">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagPair"/>
+			<property name="CustomIcon" value="bmpBagYellow"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackNurse"/>
 			</property>
@@ -44,7 +44,7 @@
 
 		<item name="bmpBagLab">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagBlack"/>
+			<property name="CustomIcon" value="bmpBagYellow"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackLab"/>
 			</property>
@@ -52,7 +52,7 @@
 
 		<item name="bmpBagUtility">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagPile"/>
+			<property name="CustomIcon" value="bmpBagYellow"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackUtility"/>
 			</property>
@@ -60,7 +60,7 @@
 
 		<item name="bmpBagSoldier">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagPairMixed"/>
+			<property name="CustomIcon" value="bmpBagYellow"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackSoldier"/>
 			</property>
@@ -68,7 +68,7 @@
 
 		<item name="bmpBagThug">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagPileMix"/>
+			<property name="CustomIcon" value="bmpBagYellow"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackThug"/>
 			</property>
@@ -76,7 +76,7 @@
 
 		<item name="bmpBagStrong">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagPairYellow"/>
+			<property name="CustomIcon" value="bmpBagBlue"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackStrong"/>
 			</property>
@@ -84,7 +84,7 @@
 
 		<item name="bmpBagBoss">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagBlackFlies"/>
+			<property name="CustomIcon" value="bmpBagRed"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackBoss"/>
 			</property>
@@ -92,7 +92,7 @@
 
 		<item name="bmpBagPlague">
 			<property name="Extends" value="bmpBagMaster"/>
-			<property name="CustomIcon" value="bodyBagYellowFlies"/>
+			<property name="CustomIcon" value="bmpBagGold"/>
 			<property class="Action0">
 				<property name="LootList" value="zPackPlague"/>
 			</property>

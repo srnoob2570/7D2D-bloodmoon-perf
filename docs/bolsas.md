@@ -19,15 +19,17 @@ BloodMoonBags/
     blocks.xml         cofre recolector
     recipes.xml        receta del cofre
     Localization.csv
+  UIAtlases/
+    ItemIconAtlas/     4 iconos zPack (amarillo, azul, rojo, dorado)
 ```
 
-`Config/` es obligatorio en servidor y clientes. Si falta en el servidor, el parche no encuentra ítem ni cofre y las bolsas caen como vanilla; si falta en un cliente, ese cliente no ve los ítems ni el cofre.
+`Config/`, `UIAtlases/` y `BloodMoonBags.dll` son obligatorios en servidor y clientes. Si faltan en el servidor, el parche no encuentra ítem ni cofre y las bolsas caen como vanilla; si faltan en un cliente, `NetPackageManager` rechazará la conexión por discrepancia de `NetPackage` o no cargarán los ítems/iconos.
 
 ## Cómo funciona
 
 El servidor intercepta `Entity.DropBagServer` justo antes de crear la entidad bolsa. Si la clase del zombi es zPack y hay un cofre con hueco en el radio, elige la variante con la misma ponderación que el vanilla (una sola tirada; con una única variante no consume RNG) y guarda un ítem en el cofre. Si algo falla, deja pasar el método vanilla.
 
-El ítem usa la acción `OpenLootBundle` vanilla. Al abrirlo se genera el loot de la lista zPack con el loot stage del jugador; no hay datos de loot guardados en el ítem.
+Al abrir una bolsa (`ItemActionOpenLootBundle.ExecuteInstantAction`), el parche intercepta los ítems `bmpBag*` y delega la generación del loot al servidor (`NetPackageOpenBagRequest` / `NetPackageOpenBagResponse`, o ejecución directa si es host/singleplayer). El servidor mapea el índice fijo de la bolsa (`0..8`) a su lista `zPack*`, dispara `onSelfOpenLootContainer` / `onSelfLootContainer` y `BuffActions`, y llama a `LootContainer.Spawn` con `ignoreLootAbundance = false`, `useUnmodifiedLootstage`, `GetHighestPartyLootStage(0, 0)`, etiquetas de la entidad bolsa y todos los buffs, perks, libros y equipo sincronizados del jugador. Los ítems resultantes se añaden al inventario del jugador (o caen al suelo si está lleno).
 
 ## Validación y fallos
 

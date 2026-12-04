@@ -9,8 +9,8 @@ namespace BloodMoonBags
 {
     /// <summary>
     /// Sustituye la bolsa zPack por un item apilable que se guarda en el cofre
-    /// recolector mas cercano. Solo actua en servidor; si no hay cofre con hueco,
-    /// el metodo vanilla sigue su curso y la bolsa cae como entidad.
+    /// recolector mas cercano y traslada la generacion del loot al servidor cuando
+    /// un jugador abre la bolsa.
     /// </summary>
     internal static class BagPatches
     {
@@ -18,19 +18,6 @@ namespace BloodMoonBags
 
         private const int ChestUnresolved = -2;
         private const int ChestMissing = -1;
-
-        private static readonly Dictionary<string, string> BagItems = new Dictionary<string, string>
-        {
-            { "EntityLootContainerRegular", "bmpBagReg" },
-            { "EntityLootContainerNurse", "bmpBagNurse" },
-            { "EntityLootContainerLab", "bmpBagLab" },
-            { "EntityLootContainerUtility", "bmpBagUtility" },
-            { "EntityLootContainerSoldier", "bmpBagSoldier" },
-            { "EntityLootContainerThug", "bmpBagThug" },
-            { "EntityLootContainerStrong", "bmpBagStrong" },
-            { "EntityLootContainerBoss", "bmpBagBoss" },
-            { "EntityLootContainerPlague", "bmpBagPlague" }
-        };
 
         public static long Collected;
 
@@ -54,16 +41,30 @@ namespace BloodMoonBags
                 Log.Error("[BMB] bolsas off: Entity.DropBagServer no encontrado");
                 return 0;
             }
+            MethodInfo open = AccessTools.Method(typeof(ItemActionOpenLootBundle), "ExecuteInstantAction",
+                new Type[] { typeof(EntityAlive), typeof(ItemStack), typeof(bool), typeof(XUiC_ItemStack) });
+            if (open == null)
+            {
+                Log.Error("[BMB] bolsas off: ItemActionOpenLootBundle.ExecuteInstantAction no encontrado");
+                return 0;
+            }
+
             try
             {
-                MethodInfo prefix = typeof(BagPatches).GetMethod("DropBagPrefix",
+                MethodInfo dropPrefix = typeof(BagPatches).GetMethod("DropBagPrefix",
                     BindingFlags.Static | BindingFlags.NonPublic);
-                if (prefix == null) throw new MissingMethodException("BagPatches.DropBagPrefix");
-                harmony.Patch(drop, prefix: new HarmonyMethod(prefix));
+                if (dropPrefix == null) throw new MissingMethodException("BagPatches.DropBagPrefix");
+                harmony.Patch(drop, prefix: new HarmonyMethod(dropPrefix));
+
+                MethodInfo openPrefix = typeof(BagPatches).GetMethod("OpenBagPrefix",
+                    BindingFlags.Static | BindingFlags.NonPublic);
+                if (openPrefix == null) throw new MissingMethodException("BagPatches.OpenBagPrefix");
+                harmony.Patch(open, prefix: new HarmonyMethod(openPrefix));
+
                 _active = true;
                 Log.Out("[BMB] bolsas on radio=" + cfg.Radius.ToString("0.#", CultureInfo.InvariantCulture) +
-                    " solo_bm=" + cfg.BloodMoonOnly);
-                return 1;
+                    " solo_bm=" + cfg.BloodMoonOnly + " loot=servidor");
+                return 2;
             }
             catch (Exception e)
             {
@@ -105,10 +106,12 @@ namespace BloodMoonBags
             for (int i = 0; i < candidates.Length; i++)
             {
                 string className = EntityClass.GetEntityClassName(entityClass.lootDrops[i].entityClass);
-                if (!BagItems.TryGetValue(className, out candidates[i]))
+                BagDef def;
+                if (!BagCatalog.TryGetByEntityClass(className, out def))
                 {
                     return true;
                 }
+                candidates[i] = def.ItemName;
             }
 
             int chestId = ResolveChestBlock();
@@ -143,6 +146,63 @@ namespace BloodMoonBags
                 _firstCollectedLogged = true;
                 Log.Out("[BMB] bolsas: primera bolsa recogida en " + storage.Parent.ToWorldPos());
             }
+            return false;
+        }
+
+        private static bool OpenBagPrefix(ItemActionOpenLootBundle __instance, EntityAlive ent,
+            ItemStack stack, bool isHeldItem, ref bool __result)
+        {
+            if (!_active || ent == null || stack == null || stack.itemValue == null) return true;
+            ItemClass itemClass = stack.itemValue.ItemClass;
+            if (itemClass == null) return true;
+
+            BagDef def;
+            if (!BagCatalog.TryGetByItemName(itemClass.Name, out def)) return true;
+
+            EntityPlayer player = ent as EntityPlayer;
+            if (player == null) return true;
+
+            ent.MinEventContext.ItemValue = stack.itemValue;
+            ent.MinEventContext.ItemValue.FireEvent(MinEventTypes.onSelfPrimaryActionStart, ent.MinEventContext);
+            ent.FireEvent(MinEventTypes.onSelfPrimaryActionStart, false);
+            if (__instance.soundStart != null)
+            {
+                ent.PlayOneShot(__instance.soundStart);
+            }
+
+            if (__instance.Consume)
+            {
+                if (isHeldItem)
+                {
+                    ent.inventory.DecHoldingItem(1);
+                }
+                else
+                {
+                    stack.count--;
+                }
+            }
+
+            ent.MinEventContext.ItemValue = stack.itemValue;
+            ent.MinEventContext.ItemValue.FireEvent(MinEventTypes.onSelfPrimaryActionEnd, ent.MinEventContext);
+            ent.FireEvent(MinEventTypes.onSelfPrimaryActionEnd, false);
+
+            ConnectionManager connection = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (connection != null && connection.IsServer)
+            {
+                ItemStack[] loot = BagLootService.RollLootForPlayer(player, def);
+                EntityPlayerLocal localPlayer = player as EntityPlayerLocal;
+                if (localPlayer != null)
+                {
+                    BagLootService.DeliverLootToLocalPlayer(localPlayer, loot);
+                }
+            }
+            else if (connection != null)
+            {
+                connection.SendToServer(
+                    NetPackageManager.GetPackage<NetPackageOpenBagRequest>().Setup(def.Index));
+            }
+
+            __result = true;
             return false;
         }
 

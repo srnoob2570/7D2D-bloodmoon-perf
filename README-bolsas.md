@@ -6,14 +6,14 @@ Estado: **1.0.0**.
 
 ## Qué hace
 
-- 9 ítems de bolsa, uno por tipo zPack, apilables hasta 999. El ítem no guarda loot: solo identifica la lista (`zPackReg`, `zPackNurse`, `zPackLab`, `zPackUtility`, `zPackSoldier`, `zPackThug`, `zPackStrong`, `zPackBoss`, `zPackPlague`).
-- Acción **Abrir** con el `OpenLootBundle` vanilla: genera el loot de la lista con el loot stage del jugador que la abre.
+- 9 ítems de bolsa, uno por tipo zPack, apilables hasta 999, con iconos generados a partir de las mallas y texturas reales de las bolsas del juego (`zpackPrefab`, `zpackBluePrefab`, `zpackRedPrefab`, `zpackGoldPrefab`).
+- Acción **Abrir**: cuando un jugador abre una bolsa, el servidor genera el loot de su lista `zPack*` usando el RNG, `LootStage`, buffs, habilidades/libros, equipo, grupo y abundancia del servidor (igual que `LootBagOpened` en vanilla) y entrega los ítems al jugador.
 - Cofre dedicado `bmpBagCollectorChest` (20 de madera) con el modelo del crate de madera. Las bolsas caen en el cofre más cercano con hueco dentro del radio configurado.
 - Sin reparto automático: los jugadores se reparten contando bolsas.
 
 ## Instalación
 
-Instala el mod **en el servidor y en todos los clientes**. El servidor no envía XML ni modelos: sin el mod en el cliente, los ítems y el cofre no existen.
+Instala el mod **en el servidor y en todos los clientes** (incluyendo `BloodMoonBags.dll`, `Config/` y `UIAtlases/`). El servidor no envía XML, iconos ni paquetes de red propios: sin el mod en el cliente, el cliente será rechazado por `NetPackageManager` y no verá los ítems ni el cofre.
 
 Copia la carpeta `BloodMoonBags` en:
 
@@ -55,7 +55,7 @@ Detalle y fallos: [docs/bolsas.md](docs/bolsas.md).
 
 - Si no hay cofre dentro del radio, está lleno o falta el ítem/bloque, la bolsa cae como entidad vanilla; no se pierde loot.
 - Un cofre en un chunk descargado no se detecta aunque esté dentro del radio.
-- El loot se genera en el cliente que abre el ítem, igual que los bundles vanilla; el servidor no lo valida.
+- El loot se genera en el servidor (el cliente no puede alterarlo modificando `loot.xml` o su RNG local). Como limitación propia del protocolo vanilla de 7D2D sin EAC, la persistencia del inventario del jugador (`NetPackagePlayerInventory`) sigue siendo reportada por el cliente.
 - Abrir una pila consume solo la unidad abierta.
 - El mod está atado a la build b10. Un update del juego requiere revisar firmas y hash.
 
@@ -65,7 +65,7 @@ En el log del servidor busca:
 
 ```
 [BMB] init version=1.0.0 game=V.3.40.10
-[BMB] bolsas on radio=50 solo_bm=True
+[BMB] bolsas on radio=50 solo_bm=True loot=servidor
 ```
 
 Si aparece `hash no coincide`, `version no soportada` o `config invalida`, el mod quedó inerte.

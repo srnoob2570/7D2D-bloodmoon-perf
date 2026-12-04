@@ -124,17 +124,19 @@ cat > "$MODDIR/config.xml" <<'XML'
 XML
 run_client perf-client-patches "[BMP] parches cola=5 visuales=2 diagnostico=3"
 
-# --- BloodMoonBags (servidor) ---
+# --- BloodMoonBags (servidor y cliente) ---
 MODDIR="$TEST/userdata/Mods/BloodMoonBags"
 mkdir -p "$MODDIR"
 cp -r "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
-  "$ROOT/BloodMoonBags/BloodMoonBags.dll" "$ROOT/BloodMoonBags/Config" "$MODDIR/"
+  "$ROOT/BloodMoonBags/BloodMoonBags.dll" "$ROOT/BloodMoonBags/Config" \
+  "$ROOT/BloodMoonBags/UIAtlases" "$MODDIR/"
 
 cat > "$MODDIR/config.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
 <BloodMoonBags Radius="40" BloodMoonOnly="false" />
 XML
-run_case bags-on "[BMB] bolsas on radio=40 solo_bm=False"
+run_case bags-on "[BMB] bolsas on radio=40 solo_bm=False loot=servidor"
+run_client bags-client "UIAtlas ItemIconAtlas: Pack took"
 
 printf '%s\n' '<BloodMoonBags Radius="40"' > "$MODDIR/config.xml"
 run_case bags-malformed "[BMB] config.xml ilegible" "[BMB] bolsas on"

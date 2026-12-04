@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Generación del loot de bolsas zPack en servidor al abrirlas e iconos propios en `UIAtlases` para BloodMoonBags.
+
 ## 0.9.0-beta.1
 
 Beta técnica para 7 Days to Die V3.4.0 (b10). No es 1.0.0.

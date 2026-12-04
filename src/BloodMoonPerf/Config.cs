@@ -33,7 +33,7 @@ namespace BloodMoonPerf
 
         public static Config Defaults()
         {
-            return new Config(false, false, false, 2.0f, 0, false, false, 1.0f);
+            return new Config(false, false, false, 2.0f, 0, false, true, 1.0f);
         }
 
         public static bool TryLoad(string modPath, out Config config)
@@ -49,7 +49,7 @@ namespace BloodMoonPerf
             if (!File.Exists(path))
             {
                 config = Defaults();
-                Log.Warning("[BMP] config.xml no encontrado; defaults (todo off)");
+                Log.Warning("[BMP] config.xml no encontrado; defaults (parches off, diagnostics on)");
                 return true;
             }
 
@@ -113,12 +113,12 @@ namespace BloodMoonPerf
             }
 
             XElement diagnostics = Section(root, "Diagnostics");
-            bool diagnosticsEnabled = false;
+            bool diagnosticsEnabled = true;
             float interval = 1.0f;
             if (diagnostics != null)
             {
                 WarnUnknown(diagnostics, "Diagnostics", "Enabled", "IntervalSeconds");
-                diagnosticsEnabled = BoolAttr(diagnostics, "Enabled", false, ref ok);
+                diagnosticsEnabled = BoolAttr(diagnostics, "Enabled", true, ref ok);
                 interval = FloatAttr(diagnostics, "IntervalSeconds", 1.0f, 0.5f, 60.0f, 1.0f, ref ok);
             }
 

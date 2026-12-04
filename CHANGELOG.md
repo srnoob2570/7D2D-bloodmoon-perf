@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `Diagnostics` activo por defecto en BloodMoonPerf (`config.xml` y fallback de configuración).
+
 ## [1.1.0] - 2026-12-04 (a7a3636)
 
 ### Added

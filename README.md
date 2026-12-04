@@ -15,7 +15,7 @@ Estado: **0.9.0-beta.1**. Es una beta técnica; no es 1.0.0 y todavía no tiene 
 - **NoSyncLoad (experimental, off).** Evita que `World.GetEntity` fuerce la carga síncrona de un handle pendiente. Puede devolver `null` mientras la entidad no está lista; por eso no es default.
 - **CompletionBudget (experimental, off).** Presupuesto blando de 2 ms por pasada de cola. Requiere DrainReady. Sin NoSyncLoad, `EnsureEntity` puede completar fuera del presupuesto y la sesión queda marcada como parcial.
 - **P5 Visual.** Niveles 1-4 de animación/ragdoll fuera de cámara. El candidato a default es el nivel 2; en esta build el default es 0. Los niveles 1, 3 y 4 son experimentales y el 4 es solo de test. Los niveles no son acumulativos salvo el 3, que incluye el 2; el 1 (ragdoll) es independiente y no se combina con el 2 en esta beta.
-- **Diagnostics.** CSV a 1 Hz con cola, completados, presupuesto, cargas síncronas y contadores visuales. Off por defecto.
+- **Diagnostics.** CSV a 1 Hz con cola, completados, presupuesto, cargas síncronas y contadores visuales. Activo por defecto.
 
 P4/Fairness (reparto por categorías) **no está incluido** en 0.9.0-beta.1. El elemento de configuración existe pero se ignora.
 
@@ -63,11 +63,11 @@ Para dedicado, la cola y los visuales quedan inertes. Las bolsas son otro mod (`
   <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
   <Fairness Enabled="false" />
   <Visual Level="0" AllowTestMode="false" />
-  <Diagnostics Enabled="false" IntervalSeconds="1.0" />
+  <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>
 ```
 
-Esta build de desarrollo trae todo off. Los defaults de una release se fijan después del banco; no se activan funciones no medidas.
+Esta build de desarrollo trae los parches de cola y visuales off, con Diagnostics activo por defecto para recoger métricas desde la primera prueba. Los defaults de una release se fijan después del banco; no se activan optimizaciones no medidas.
 
 Detalle de cada opción, dependencias y rangos: [docs/configuracion.md](docs/configuracion.md).
 

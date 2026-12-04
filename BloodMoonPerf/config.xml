@@ -4,5 +4,5 @@
   <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
   <Fairness Enabled="false" />
   <Visual Level="0" AllowTestMode="false" />
-  <Diagnostics Enabled="false" IntervalSeconds="1.0" />
+  <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>

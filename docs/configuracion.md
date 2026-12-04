@@ -11,11 +11,11 @@ La configuración de bolsas está en el otro mod: [bolsas.md](bolsas.md).
   <CompletionBudget Enabled="false" BudgetMilliseconds="2.0" />
   <Fairness Enabled="false" />
   <Visual Level="0" AllowTestMode="false" />
-  <Diagnostics Enabled="false" IntervalSeconds="1.0" />
+  <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>
 ```
 
-La build de desarrollo trae todo off. Los defaults de release se fijan después del banco; no se activa una función sin evidencia.
+La build de desarrollo trae los parches de cola y visuales off, y `Diagnostics` activo por defecto. Los defaults de release se fijan después del banco; no se activa una optimización sin evidencia.
 
 ## Queue
 
@@ -59,7 +59,7 @@ La visibilidad usa el frustum de `EntityPlayerLocal.playerCamera` con un cubo co
 
 | Atributo | Default | Rango | Qué hace |
 | --- | --- | --- | --- |
-| `Enabled` | `false` | bool | Escribe CSV a 1 Hz y añade Q6/Q7. Si no puede crear el archivo, se apaga con warning. |
+| `Enabled` | `true` | bool | Escribe CSV a 1 Hz y añade Q6/Q7. Si no puede crear el archivo, se apaga con warning. |
 | `IntervalSeconds` | `1.0` | 0.5-60 | Frecuencia de fila. Fuera de rango usa 1.0. |
 
 Archivo: `BloodMoonPerf/diagnostics/BloodMoonPerf-yyyyMMdd-HHmmss.csv`. Cabecera exacta (una sola línea):
@@ -72,7 +72,7 @@ timestamp_utc,frame,mod_version,game_version,dedicated,world_remote,p0_drain,p0_
 
 ## Validación y fallos
 
-- Archivo ausente: defaults (todo off) + warning; el mod sigue.
+- Archivo ausente: defaults (parches off, Diagnostics on) + warning; el mod sigue.
 - XML mal formado, raíz distinta de `BloodMoonPerf` o booleano no parseable: error; no se instala ningún parche.
 - Atributo opcional ausente: default.
 - Elemento o atributo desconocido: warning; se ignora.

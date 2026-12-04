@@ -2,39 +2,77 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="1.0.0"
 DIST="$ROOT/dist"
-ZIP="BloodMoonBags-$VERSION.zip"
-SRC="$ROOT/BloodMoonBags"
+STAGE="$DIST/.stage"
 
-command -v zip >/dev/null 2>&1 || { echo "ERROR: falta zip" >&2; exit 1; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-for f in "$SRC/ModInfo.xml" "$SRC/config.xml" "$SRC/BloodMoonBags.dll" \
-  "$SRC/Config/items.xml" "$SRC/Config/blocks.xml" "$SRC/Config/recipes.xml" \
-  "$SRC/Config/Localization.csv" "$ROOT/README-bolsas.md" "$ROOT/LICENSE"; do
-  [ -f "$f" ] || { echo "ERROR: falta $f" >&2; exit 1; }
-done
+command -v zip >/dev/null 2>&1 || die "falta zip"
 
-STAGE="$DIST/BloodMoonBags"
-DOCS="$DIST/docs"
-rm -rf "$STAGE" "$DOCS"
-mkdir -p "$STAGE/Config" "$DOCS"
+mod_version() {
+  local version
+  version=$(sed -n 's/.*<Version value="\([^"]*\)".*/\1/p' "$1/ModInfo.xml" | head -n1)
+  [ -n "$version" ] || die "sin <Version> en $1/ModInfo.xml"
+  printf '%s' "$version"
+}
 
-cp "$SRC/ModInfo.xml" "$STAGE/ModInfo.xml"
-cp "$SRC/config.xml" "$STAGE/config.xml"
-cp "$SRC/BloodMoonBags.dll" "$STAGE/BloodMoonBags.dll"
-cp "$SRC"/Config/*.xml "$STAGE/Config/"
-cp "$SRC/Config/Localization.csv" "$STAGE/Config/Localization.csv"
-cp "$ROOT/README-bolsas.md" "$DIST/README.md"
-cp "$ROOT/LICENSE" "$DIST/LICENSE"
-cp "$ROOT/docs/bolsas.md" "$DOCS/bolsas.md"
+require() {
+  local f
+  for f in "$@"; do
+    [ -f "$f" ] || die "falta $f"
+  done
+}
 
-rm -f "$DIST/$ZIP" "$DIST/SHA256SUMS.txt"
-(
-  cd "$DIST"
-  zip -q -r "$ZIP" BloodMoonBags README.md LICENSE docs
-  sha256sum "$ZIP" > SHA256SUMS.txt
-)
+PERF_VERSION=$(mod_version "$ROOT/BloodMoonPerf")
+BAGS_VERSION=$(mod_version "$ROOT/BloodMoonBags")
+PERF_ZIP="BloodMoonPerf-$PERF_VERSION.zip"
+BAGS_ZIP="BloodMoonBags-$BAGS_VERSION.zip"
 
-echo "OK: $DIST/$ZIP"
+require "$ROOT/BloodMoonPerf/ModInfo.xml" "$ROOT/BloodMoonPerf/config.xml" \
+  "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" "$ROOT/README.md" "$ROOT/LICENSE" \
+  "$ROOT/docs/instalacion.md" "$ROOT/docs/configuracion.md"
+
+require "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
+  "$ROOT/BloodMoonBags/BloodMoonBags.dll" \
+  "$ROOT/BloodMoonBags/Config/items.xml" "$ROOT/BloodMoonBags/Config/blocks.xml" \
+  "$ROOT/BloodMoonBags/Config/recipes.xml" "$ROOT/BloodMoonBags/Config/Localization.csv" \
+  "$ROOT/BloodMoonBags/UIAtlases/ItemIconAtlas/bmpBagYellow.png" \
+  "$ROOT/BloodMoonBags/UIAtlases/ItemIconAtlas/bmpBagBlue.png" \
+  "$ROOT/BloodMoonBags/UIAtlases/ItemIconAtlas/bmpBagRed.png" \
+  "$ROOT/BloodMoonBags/UIAtlases/ItemIconAtlas/bmpBagGold.png" \
+  "$ROOT/README-bolsas.md" "$ROOT/docs/bolsas.md"
+
+rm -rf "$STAGE"
+mkdir -p "$STAGE/perf/BloodMoonPerf" "$STAGE/perf/docs" \
+  "$STAGE/bags/BloodMoonBags/Config" "$STAGE/bags/BloodMoonBags/UIAtlases/ItemIconAtlas" \
+  "$STAGE/bags/docs"
+
+P="$STAGE/perf"
+cp "$ROOT/BloodMoonPerf/ModInfo.xml" "$ROOT/BloodMoonPerf/config.xml" \
+  "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" "$P/BloodMoonPerf/"
+cp "$ROOT/README.md" "$P/README.md"
+cp "$ROOT/LICENSE" "$P/LICENSE"
+cp "$ROOT/docs/instalacion.md" "$ROOT/docs/configuracion.md" "$P/docs/"
+
+B="$STAGE/bags"
+cp "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
+  "$ROOT/BloodMoonBags/BloodMoonBags.dll" "$B/BloodMoonBags/"
+cp "$ROOT"/BloodMoonBags/Config/*.xml "$B/BloodMoonBags/Config/"
+cp "$ROOT/BloodMoonBags/Config/Localization.csv" "$B/BloodMoonBags/Config/Localization.csv"
+cp "$ROOT"/BloodMoonBags/UIAtlases/ItemIconAtlas/*.png "$B/BloodMoonBags/UIAtlases/ItemIconAtlas/"
+cp "$ROOT/README-bolsas.md" "$B/README.md"
+cp "$ROOT/LICENSE" "$B/LICENSE"
+cp "$ROOT/docs/bolsas.md" "$B/docs/bolsas.md"
+
+rm -rf "$DIST/BloodMoonBags" "$DIST/README.md" "$DIST/LICENSE" "$DIST/docs"
+rm -f "$DIST/$PERF_ZIP" "$DIST/$BAGS_ZIP" "$DIST/SHA256SUMS.txt"
+
+(cd "$P" && zip -q -r "$DIST/$PERF_ZIP" BloodMoonPerf README.md LICENSE docs)
+(cd "$B" && zip -q -r "$DIST/$BAGS_ZIP" BloodMoonBags README.md LICENSE docs)
+rm -rf "$STAGE"
+
+(cd "$DIST" && sha256sum "$PERF_ZIP" "$BAGS_ZIP" > SHA256SUMS.txt)
+
+printf 'OK: %s\n' "$DIST/$PERF_ZIP"
+printf 'OK: %s\n' "$DIST/$BAGS_ZIP"
 cat "$DIST/SHA256SUMS.txt"

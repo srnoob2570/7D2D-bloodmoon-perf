@@ -1,0 +1,15 @@
+{
+  "conventions": {
+    "changelog": "CHANGELOG.md",
+    "changelogLinks": "inline",
+    "commitStyle": "conventional",
+    "tagPrefix": "v",
+    "branchPrefix": "release/",
+    "githubReleases": true,
+    "releaseTool": {
+      "name": "scripts/release-wizard.sh",
+      "commits": true,
+      "tags": true
+    }
+  }
+}

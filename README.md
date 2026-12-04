@@ -87,13 +87,13 @@ Una fila por segundo. Si no puede crear el archivo, desactiva Diagnostics y avis
 GAME="$HOME/.local/share/Steam/steamapps/common/7 Days To Die" scripts/build.sh
 ```
 
-El script usa `mcs` y las DLL del juego; no hay `.csproj`. Compila los dos mods: `BloodMoonPerf/BloodMoonPerf.dll` y `BloodMoonBags/BloodMoonBags.dll`. Para empaquetar las bolsas:
+El script usa `mcs` y las DLL del juego; no hay `.csproj`. Compila los dos mods: `BloodMoonPerf/BloodMoonPerf.dll` y `BloodMoonBags/BloodMoonBags.dll`. Para empaquetar ambos:
 
 ```bash
 scripts/package.sh
 ```
 
-Genera `dist/BloodMoonBags-1.0.0.zip` y `dist/SHA256SUMS.txt`.
+Genera `dist/BloodMoonPerf-0.9.0.zip`, `dist/BloodMoonBags-1.0.0.zip` y `dist/SHA256SUMS.txt`. Cada zip usa la versión de su `ModInfo.xml`.
 
 Prueba de carga y fail-closed (requiere el juego y `mcs`):
 
@@ -102,6 +102,20 @@ tests/smoke-load.sh
 ```
 
 Comprueba config ausente, XML roto, defaults y la instalación de parches de cada mod por separado. No sustituye el smoke de Blood Moon con host y cliente.
+
+### Publicar una release
+
+La etiqueta `vX.Y.Z` es la versión del bundle; cada mod conserva la suya en `ModInfo.xml`.
+
+```bash
+scripts/release-wizard.sh
+```
+
+El wizard compila, empaqueta, corre el smoke, crea el commit `chore(release)`, la etiqueta `vX.Y.Z`, la rama `release/vX.Y.Z` y publica en GitHub los dos zips y `SHA256SUMS.txt`.
+
+- `--check` valida y muestra la propuesta sin escribir.
+- `--version 1.0.0` fija la versión.
+- `--yes --version 1.0.0` no pide confirmación.
 
 ## Límites conocidos
 

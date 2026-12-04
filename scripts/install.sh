@@ -3,24 +3,24 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODS_DIR="${MODS_DIR:-$HOME/.local/share/7DaysToDie/Mods}"
-TARGET="$MODS_DIR/BloodMoonPerf"
-SRC="$ROOT/BloodMoonPerf"
 
-[ -f "$SRC/ModInfo.xml" ] || { echo "ERROR: falta $SRC/ModInfo.xml" >&2; exit 1; }
-[ -f "$SRC/config.xml" ] || { echo "ERROR: falta $SRC/config.xml" >&2; exit 1; }
-[ -f "$SRC/BloodMoonPerf.dll" ] || { echo "ERROR: falta $SRC/BloodMoonPerf.dll; ejecuta scripts/build.sh" >&2; exit 1; }
+install_mod() {
+  local name="$1" src="$ROOT/$1" target="$MODS_DIR/$1"
+  [ -f "$src/ModInfo.xml" ] || { echo "ERROR: falta $src/ModInfo.xml" >&2; exit 1; }
+  [ -f "$src/config.xml" ] || { echo "ERROR: falta $src/config.xml" >&2; exit 1; }
+  [ -f "$src/$name.dll" ] || { echo "ERROR: falta $src/$name.dll; ejecuta scripts/build.sh" >&2; exit 1; }
+  mkdir -p "$target"
+  cp -f "$src/ModInfo.xml" "$target/ModInfo.xml"
+  cp -f "$src/config.xml" "$target/config.xml"
+  cp -f "$src/$name.dll" "$target/$name.dll"
+  if [ -d "$src/Config" ]; then
+    mkdir -p "$target/Config"
+    cp -f "$src"/Config/*.xml "$target/Config/"
+    cp -f "$src"/Config/Localization.csv "$target/Config/"
+  fi
+  echo "OK: instalado en $target"
+}
 
-mkdir -p "$TARGET"
-cp -f "$SRC/ModInfo.xml" "$TARGET/ModInfo.xml"
-cp -f "$SRC/config.xml" "$TARGET/config.xml"
-cp -f "$SRC/BloodMoonPerf.dll" "$TARGET/BloodMoonPerf.dll"
-if [ -d "$SRC/Config" ]; then
-  mkdir -p "$TARGET/Config"
-  cp -f "$SRC"/Config/*.xml "$TARGET/Config/"
-  cp -f "$SRC"/Config/Localization.csv "$TARGET/Config/"
-else
-  echo "AVISO: falta $SRC/Config; las bolsas no tendran item ni cofre" >&2
-fi
-
-echo "OK: instalado en $TARGET"
+install_mod BloodMoonPerf
+install_mod BloodMoonBags
 echo "Reinicia el juego. No se toco ningun otro mod."

@@ -3,22 +3,19 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GAME="${GAME:-$HOME/.local/share/Steam/steamapps/common/7 Days To Die}"
-SRC="$ROOT/BloodMoonPerf"
 TEST="$(mktemp -d /tmp/opencode/bmp-load.XXXXXX)"
-MODDIR="$TEST/userdata/Mods/BloodMoonPerf"
 LOG=""
 
 die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
 [ -x "$GAME/7DaysToDie.x86_64" ] || die "no existe $GAME/7DaysToDie.x86_64 (define GAME)"
 [ -f "$GAME/serverconfig.xml" ] || die "falta $GAME/serverconfig.xml"
-[ -f "$SRC/ModInfo.xml" ] || die "falta $SRC/ModInfo.xml"
-[ -f "$SRC/BloodMoonPerf.dll" ] || die "falta $SRC/BloodMoonPerf.dll; ejecuta scripts/build.sh"
-mkdir -p "$MODDIR" "$TEST/xdg"
+[ -f "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" ] || die "falta BloodMoonPerf.dll; ejecuta scripts/build.sh"
+[ -f "$ROOT/BloodMoonBags/BloodMoonBags.dll" ] || die "falta BloodMoonBags.dll; ejecuta scripts/build.sh"
+
+mkdir -p "$TEST/xdg"
 cp "$GAME/serverconfig.xml" "$TEST/serverconfig.xml"
 sed -i 's#<property name="ServerPort" value="26900"/>#<property name="ServerPort" value="26998"/>#' "$TEST/serverconfig.xml"
-cp "$SRC/ModInfo.xml" "$SRC/BloodMoonPerf.dll" "$MODDIR/"
-if [ -d "$SRC/Config" ]; then cp -r "$SRC/Config" "$MODDIR/Config"; fi
 
 run_case() {
   local name="$1" expect="$2" forbid="${3:-}"
@@ -53,11 +50,16 @@ run_case() {
   echo "OK $name"
 }
 
+# --- BloodMoonPerf (cliente) ---
+MODDIR="$TEST/userdata/Mods/BloodMoonPerf"
+mkdir -p "$MODDIR"
+cp "$ROOT/BloodMoonPerf/ModInfo.xml" "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" "$MODDIR/"
+
 rm -f "$MODDIR/config.xml"
-run_case missing-config "[BMP] config.xml no encontrado"
+run_case perf-missing-config "[BMP] config.xml no encontrado"
 
 printf '%s\n' '<BloodMoonPerf><Queue DrainReady="true"' > "$MODDIR/config.xml"
-run_case malformed-config "[BMP] config.xml ilegible" "[BMP] rol=dedicado"
+run_case perf-malformed "[BMP] config.xml ilegible" "[BMP] rol=dedicado"
 
 cat > "$MODDIR/config.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -69,15 +71,7 @@ cat > "$MODDIR/config.xml" <<'XML'
   <Diagnostics Enabled="false" IntervalSeconds="1.0" />
 </BloodMoonPerf>
 XML
-run_case defaults "[BMP] rol=dedicado"
-
-cat > "$MODDIR/config.xml" <<'XML'
-<?xml version="1.0" encoding="UTF-8"?>
-<BloodMoonPerf>
-  <Bags Enabled="true" Radius="40" BloodMoonOnly="false" />
-</BloodMoonPerf>
-XML
-run_case bags-dedicated "[BMP] parches bolsas=1"
+run_case perf-defaults "[BMP] rol=dedicado"
 
 cat > "$MODDIR/config.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -89,7 +83,7 @@ cat > "$MODDIR/config.xml" <<'XML'
   <Foo Bar="1" />
 </BloodMoonPerf>
 XML
-run_case invalid-values "[BMP] Visual.Level=4 requiere AllowTestMode=true"
+run_case perf-invalid-values "[BMP] Visual.Level=4 requiere AllowTestMode=true"
 
 run_client() {
   local name="$1" expect="$2"
@@ -128,7 +122,22 @@ cat > "$MODDIR/config.xml" <<'XML'
   <Diagnostics Enabled="true" IntervalSeconds="1.0" />
 </BloodMoonPerf>
 XML
-run_client client-patches "[BMP] parches cola=5 visuales=2 diagnostico=3"
+run_client perf-client-patches "[BMP] parches cola=5 visuales=2 diagnostico=3"
+
+# --- BloodMoonBags (servidor) ---
+MODDIR="$TEST/userdata/Mods/BloodMoonBags"
+mkdir -p "$MODDIR"
+cp -r "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
+  "$ROOT/BloodMoonBags/BloodMoonBags.dll" "$ROOT/BloodMoonBags/Config" "$MODDIR/"
+
+cat > "$MODDIR/config.xml" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<BloodMoonBags Radius="40" BloodMoonOnly="false" />
+XML
+run_case bags-on "[BMB] bolsas on radio=40 solo_bm=False"
+
+printf '%s\n' '<BloodMoonBags Radius="40"' > "$MODDIR/config.xml"
+run_case bags-malformed "[BMB] config.xml ilegible" "[BMB] bolsas on"
 
 rm -rf "$TEST"
 echo "OK smoke-load"

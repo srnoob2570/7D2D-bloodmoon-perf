@@ -24,7 +24,6 @@ namespace BloodMoonPerf
         public static long LateUpdatesSkippedInterval;
         public static long TestAnimatorsDisabled;
         public static long VisualErrors;
-        public static long BagsCollected;
         public static bool P3RuntimeDisabled;
 
         public static double CompleteMaxMsInterval = -1.0;

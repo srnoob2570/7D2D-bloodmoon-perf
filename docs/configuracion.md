@@ -1,6 +1,8 @@
-# Configuración
+# Configuración de BloodMoonPerf
 
 Archivo: `BloodMoonPerf/config.xml`. Raíz obligatoria: `<BloodMoonPerf>`. Los cambios se leen al arrancar; **no hay recarga en caliente**.
+
+La configuración de bolsas está en el otro mod: [bolsas.md](bolsas.md).
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -10,7 +12,6 @@ Archivo: `BloodMoonPerf/config.xml`. Raíz obligatoria: `<BloodMoonPerf>`. Los c
   <Fairness Enabled="false" />
   <Visual Level="0" AllowTestMode="false" />
   <Diagnostics Enabled="false" IntervalSeconds="1.0" />
-  <Bags Enabled="false" Radius="50" BloodMoonOnly="true" />
 </BloodMoonPerf>
 ```
 
@@ -69,22 +70,6 @@ timestamp_utc,frame,mod_version,game_version,dedicated,world_remote,p0_drain,p0_
 
 `p4_enabled` siempre es `false` en esta beta. `p50/p99` usan una ventana de 1024 intentos de `TryComplete`; `max` es del intervalo. `p3_enabled` refleja el estado real (config y apagado runtime). `p3_disabled` indica apagado runtime.
 
-## Bags
-
-Convierte la bolsa zPack de un zombi en un ítem apilable que se guarda en el cofre `bmpBagCollectorChest` más cercano. El ítem solo representa la bolsa: al usar "Abrir" se genera el loot vanilla de la lista zPack. No hay reparto automático; se reparte por conteo manual.
-
-| Atributo | Default | Rango | Qué hace |
-| --- | --- | --- | --- |
-| `Enabled` | `false` | bool | Activa la conversión y la recolección. El parche corre en host, single-player y dedicado; en cliente puro no hace nada. |
-| `Radius` | `50` | 1-100 | Distancia máxima en metros entre el punto de muerte y el cofre. Fuera de rango usa 50. |
-| `BloodMoonOnly` | `true` | bool | Solo convierte durante la Luna de Sangre. Si es `false`, cualquier bolsa zPack va al cofre. |
-
-- Se necesitan los 9 ítems y el bloque en el servidor **y** en todos los clientes: el servidor no envía XML ni modelos.
-- Si no hay cofre dentro del radio, está lleno o falta el ítem/bloque, la bolsa cae como entidad vanilla; no se pierde loot.
-- Un cofre en un chunk descargado no se detecta aunque esté dentro del radio.
-- El loot se genera en el cliente que abre el ítem, igual que los bundles vanilla; el servidor no lo valida.
-- Abrir una pila consume solo la unidad abierta.
-
 ## Validación y fallos
 
 - Archivo ausente: defaults (todo off) + warning; el mod sigue.
@@ -97,8 +82,6 @@ Convierte la bolsa zPack de un zombi en un ítem apilable que se guarda en el co
 - `Fairness=true`: warning; se ignora.
 - `Visual` con método requerido ausente: nivel off + error; las demás funciones siguen.
 - `Diagnostics` sin permisos de escritura: off + warning.
-- `Bags.Enabled=true` sin el bloque `bmpBagCollectorChest` cargado: error una vez en el log y se usan bolsas vanilla.
-- `Bags.Enabled=true` sin los ítems `bmpBag*`: error una vez y se usan bolsas vanilla.
 
 No se escribe ni se recarga el archivo. Reinicia el juego para aplicar cambios.
 

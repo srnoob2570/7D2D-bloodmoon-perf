@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace BloodMoonPerf
+namespace BloodMoonBags
 {
     /// <summary>
     /// Sustituye la bolsa zPack por un item apilable que se guarda en el cofre
@@ -30,52 +32,49 @@ namespace BloodMoonPerf
             { "EntityLootContainerPlague", "bmpBagPlague" }
         };
 
-        public static bool Active;
-        public static int Installed;
+        public static long Collected;
 
+        private static bool _active;
         private static int _chestBlockId = ChestUnresolved;
         private static bool _missingChestLogged;
         private static bool _missingItemLogged;
         private static bool _firstCollectedLogged;
 
-        public static int Install(Harmony harmony, Config cfg)
+        public static int Install(Harmony harmony, BagsConfig cfg)
         {
-            Active = cfg.BagsEnabled;
-            Installed = 0;
+            _active = false;
             _chestBlockId = ChestUnresolved;
             _missingChestLogged = false;
             _missingItemLogged = false;
             _firstCollectedLogged = false;
-            if (!Active)
-            {
-                return 0;
-            }
 
-            System.Reflection.MethodInfo drop = AccessTools.Method(typeof(Entity), "DropBagServer");
+            MethodInfo drop = AccessTools.Method(typeof(Entity), "DropBagServer");
             if (drop == null)
             {
-                Active = false;
-                Log.Error("[BMP] bolsas off: Entity.DropBagServer no encontrado");
+                Log.Error("[BMB] bolsas off: Entity.DropBagServer no encontrado");
                 return 0;
             }
             try
             {
-                harmony.Patch(drop, prefix: BloodMoonPerfMod.PatchMethod(typeof(BagPatches), "DropBagPrefix"));
-                Installed = 1;
-                Log.Out("[BMP] bolsas on radio=" + cfg.BagsRadius.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) +
-                    " solo_bm=" + cfg.BagsBloodMoonOnly);
+                MethodInfo prefix = typeof(BagPatches).GetMethod("DropBagPrefix",
+                    BindingFlags.Static | BindingFlags.NonPublic);
+                if (prefix == null) throw new MissingMethodException("BagPatches.DropBagPrefix");
+                harmony.Patch(drop, prefix: new HarmonyMethod(prefix));
+                _active = true;
+                Log.Out("[BMB] bolsas on radio=" + cfg.Radius.ToString("0.#", CultureInfo.InvariantCulture) +
+                    " solo_bm=" + cfg.BloodMoonOnly);
+                return 1;
             }
             catch (Exception e)
             {
-                Active = false;
-                Log.Error("[BMP] bolsas off: " + e.Message);
+                Log.Error("[BMB] bolsas off: " + e.Message);
+                return 0;
             }
-            return Installed;
         }
 
         private static bool DropBagPrefix(Entity __instance)
         {
-            if (!Active) return true;
+            if (!_active) return true;
             EntityAlive alive = __instance as EntityAlive;
             if (alive == null) return true;
 
@@ -84,9 +83,9 @@ namespace BloodMoonPerf
             ConnectionManager connection = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (connection == null || !connection.IsServer) return true;
 
-            Config cfg = Config.Current;
+            BagsConfig cfg = BagsConfig.Current;
             if (cfg == null) return true;
-            if (cfg.BagsBloodMoonOnly)
+            if (cfg.BloodMoonOnly)
             {
                 AIDirector director = world.aiDirector;
                 if (director == null || director.BloodMoonComponent == null || !director.BloodMoonComponent.BloodMoonActive)
@@ -129,7 +128,7 @@ namespace BloodMoonPerf
                 if (!_missingItemLogged)
                 {
                     _missingItemLogged = true;
-                    Log.Error("[BMP] bolsas: falta el item " + itemName + "; se usa la bolsa vanilla");
+                    Log.Error("[BMB] bolsas: falta el item " + itemName + "; se usa la bolsa vanilla");
                 }
                 return true;
             }
@@ -138,11 +137,11 @@ namespace BloodMoonPerf
             if (storage.ItemGrid.AddItem(new ItemStack(item, 1)) < 0) return true;
 
             storage.Parent.NotifyListeners();
-            Counters.BagsCollected++;
+            Collected++;
             if (!_firstCollectedLogged)
             {
                 _firstCollectedLogged = true;
-                Log.Out("[BMP] bolsas: primera bolsa recogida en " + storage.Parent.ToWorldPos());
+                Log.Out("[BMB] bolsas: primera bolsa recogida en " + storage.Parent.ToWorldPos());
             }
             return false;
         }
@@ -180,7 +179,7 @@ namespace BloodMoonPerf
                 if (!_missingChestLogged)
                 {
                     _missingChestLogged = true;
-                    Log.Error("[BMP] bolsas: bloque " + ChestName + " no cargado; se usan bolsas vanilla");
+                    Log.Error("[BMB] bolsas: bloque " + ChestName + " no cargado; se usan bolsas vanilla");
                 }
                 return _chestBlockId;
             }
@@ -197,7 +196,7 @@ namespace BloodMoonPerf
             ChunkCluster cluster = world.ChunkCache;
             if (cluster == null || cluster.chunks == null) return null;
 
-            float radius = Config.Current.BagsRadius;
+            float radius = BagsConfig.Current.Radius;
             float radiusSq = radius * radius;
             int minX = World.toChunkXZ(Utils.Fastfloor(pos.x - radius));
             int maxX = World.toChunkXZ(Utils.Fastfloor(pos.x + radius));

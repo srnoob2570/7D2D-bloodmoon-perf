@@ -5,7 +5,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GAME="${GAME:-$HOME/.local/share/Steam/steamapps/common/7 Days To Die}"
 MANAGED="$GAME/7DaysToDie_Data/Managed"
 HARMONY="${HARMONY:-$GAME/Mods/0_TFP_Harmony}"
-OUT="$ROOT/BloodMoonPerf"
 MCS="${MCS:-mcs}"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -18,19 +17,22 @@ for f in Assembly-CSharp.dll LogLibrary.dll netstandard.dll UnityEngine.CoreModu
   [ -f "$MANAGED/$f" ] || die "falta $f en $MANAGED"
 done
 
-mkdir -p "$OUT"
-if [ ! -f "$OUT/ModInfo.xml" ] && [ -f "$ROOT/ModInfo.xml" ]; then cp "$ROOT/ModInfo.xml" "$OUT/ModInfo.xml"; fi
-if [ ! -f "$OUT/config.xml" ] && [ -f "$ROOT/config.xml" ]; then cp "$ROOT/config.xml" "$OUT/config.xml"; fi
-[ -f "$OUT/ModInfo.xml" ] || die "falta BloodMoonPerf/ModInfo.xml"
-[ -f "$OUT/config.xml" ] || die "falta BloodMoonPerf/config.xml"
+build() {
+  local name="$1" out="$ROOT/$1" src="$ROOT/src/$1"
+  [ -d "$src" ] || die "no existe $src"
+  mkdir -p "$out"
+  [ -f "$out/ModInfo.xml" ] || die "falta $out/ModInfo.xml"
+  [ -f "$out/config.xml" ] || die "falta $out/config.xml"
+  rm -f "$out/$name.dll"
+  "$MCS" -target:library -langversion:latest -optimize+ -warn:4 \
+    -out:"$out/$name.dll" \
+    -lib:"$MANAGED" -lib:"$HARMONY" \
+    -r:Assembly-CSharp.dll -r:LogLibrary.dll -r:0Harmony.dll \
+    -r:UnityEngine.CoreModule.dll -r:UnityEngine.AnimationModule.dll \
+    -r:netstandard.dll -r:System.Xml.Linq.dll \
+    "$src"/*.cs
+  printf 'OK: %s\n' "$out/$name.dll"
+}
 
-rm -f "$OUT/BloodMoonPerf.dll"
-"$MCS" -target:library -langversion:latest -optimize+ -warn:4 \
-  -out:"$OUT/BloodMoonPerf.dll" \
-  -lib:"$MANAGED" -lib:"$HARMONY" \
-  -r:Assembly-CSharp.dll -r:LogLibrary.dll -r:0Harmony.dll \
-  -r:UnityEngine.CoreModule.dll -r:UnityEngine.AnimationModule.dll \
-  -r:netstandard.dll -r:System.Xml.Linq.dll \
-  "$ROOT"/src/*.cs
-
-printf 'OK: %s\n' "$OUT/BloodMoonPerf.dll"
+build BloodMoonPerf
+build BloodMoonBags

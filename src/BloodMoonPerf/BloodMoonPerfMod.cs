@@ -54,16 +54,6 @@ namespace BloodMoonPerf
                 if (_dedicated)
                 {
                     Log.Out("[BMP] rol=dedicado");
-                    if (config.BagsEnabled)
-                    {
-                        if (!CheckHarmony())
-                        {
-                            Diagnostics.Shutdown();
-                            return;
-                        }
-                        _harmony = new Harmony(HarmonyId);
-                        Log.Out("[BMP] parches bolsas=" + BagPatches.Install(_harmony, config));
-                    }
                     ModEvents.GameShutdown.RegisterHandler(OnGameShutdown);
                     _initialized = true;
                     return;
@@ -75,7 +65,7 @@ namespace BloodMoonPerf
                     diagnostics = Diagnostics.Initialize(path, config.IntervalSeconds);
                 }
 
-                bool anyPatch = config.DrainReady || config.NoSyncLoad || config.VisualLevel > 0 || diagnostics || config.BagsEnabled;
+                bool anyPatch = config.DrainReady || config.NoSyncLoad || config.VisualLevel > 0 || diagnostics;
                 if (anyPatch)
                 {
                     if (!CheckHarmony())
@@ -87,11 +77,9 @@ namespace BloodMoonPerf
                     int queuePatches = QueuePatches.Install(_harmony, config);
                     int visualPatches = VisualPatches.Install(_harmony, config);
                     int diagnosticPatches = diagnostics ? QueuePatches.InstallDiagnostics(_harmony) : 0;
-                    int bagPatches = BagPatches.Install(_harmony, config);
                     Log.Out("[BMP] parches cola=" + queuePatches +
                         " visuales=" + visualPatches +
-                        " diagnostico=" + diagnosticPatches +
-                        (config.BagsEnabled ? " bolsas=" + bagPatches : ""));
+                        " diagnostico=" + diagnosticPatches);
                 }
                 else
                 {
@@ -142,8 +130,7 @@ namespace BloodMoonPerf
                 " skipped=" + Counters.SkippedTotal +
                 " exceptions=" + Counters.ExceptionsTotal +
                 " pending_null=" + Counters.PendingNull +
-                " visual_errors=" + Counters.VisualErrors +
-                " bolsas=" + Counters.BagsCollected);
+                " visual_errors=" + Counters.VisualErrors);
             Unpatch();
         }
 

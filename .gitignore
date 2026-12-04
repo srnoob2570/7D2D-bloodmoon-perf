@@ -5,6 +5,7 @@ dist/
 mediciones/**/*.csv
 
 BloodMoonPerf/BloodMoonPerf.dll
+BloodMoonBags/BloodMoonBags.dll
 BloodMoonPerf/diagnostics/
 
 # Código descompilado del juego (copyright TFP): local, no se versiona

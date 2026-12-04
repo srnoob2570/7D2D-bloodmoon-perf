@@ -1,6 +1,6 @@
 # Plan: bolsas de zombi como ítem y cofre recolector
 
-**Estado:** propuesta; no se implementa hasta aprobación.
+**Estado:** aprobado con cambios (radio 50 m, ítem solo drop, bolsas apilables).
 **Juego:** 7 Days to Die b10 (`V.3.40.10`).
 **Fuente de API:** `references/Assembly-CSharp-src/`.
 
@@ -16,7 +16,11 @@ reparto automático.
 
 - 9 ítems, uno por lista zPack (`zPackReg`, `zPackNurse`, `zPackLab`, `zPackUtility`,
   `zPackSoldier`, `zPackThug`, `zPackStrong`, `zPackBoss`, `zPackPlague`).
-- 1 bloque de cofre dedicado y su receta.
+  Apilables (`Stacknumber=20`). Abrir una pila consume una unidad: la acción vanilla
+  descuenta `1` del stack de la UI y ejecuta con un stack nuevo de `1`, sin doble
+  consumo.
+- 1 bloque de cofre dedicado y su receta. El ítem bolsa **no** se fabrica: solo sale
+  de zombis zPack.
 - 1 parche de servidor (Harmony prefix) en `Entity.DropBagServer` (`Entity.cs:3272`).
 - Sección `<Bags>` en `config.xml`.
 - Funciona en host, single-player y dedicado. Queue/Visual/Diagnostics siguen
@@ -58,7 +62,7 @@ genera loot propio y no participa en el respawn de contenedores.
 ### XML (`BloodMoonPerf/Config/`)
 
 - `items.xml`: un ítem base `bmpBagMaster` (icono `bodyBagYellow`, `HoldType=45`,
-  malla de saco de los bundles, `Material=Mmetal`, `Weight=0`, `Stacknumber=10`,
+  malla de saco de los bundles, `Material=Mmetal`, `Weight=0`, `Stacknumber=20`,
   `SellableToTrader=false`, `CreativeMode=None`) y 9 hijos por `Extends` con
   `Action0` → `Class=OpenLootBundle`, `Delay=0`, `LootList` correspondiente.
   Se reutiliza la acción vanilla, así que la UI muestra "Abrir" en inventario,
@@ -96,13 +100,13 @@ genera loot propio y no participa en el respawn de contenedores.
 ## Configuración
 
 ```xml
-<Bags Enabled="false" Radius="30" BloodMoonOnly="true" />
+<Bags Enabled="false" Radius="50" BloodMoonOnly="true" />
 ```
 
 | Atributo | Default | Rango | Qué hace |
 | --- | --- | --- | --- |
 | `Enabled` | `false` | bool | Activa la conversión de bolsas zPack en ítem y la recolección. |
-| `Radius` | `30` | 1-100 | Distancia máxima en metros entre el punto de muerte y el cofre. |
+| `Radius` | `50` | 1-100 | Distancia máxima en metros entre el punto de muerte y el cofre. |
 | `BloodMoonOnly` | `true` | bool | Solo convierte durante la Luna de Sangre; si `false`, siempre. |
 
 ## Límites conocidos (se documentan)
@@ -113,6 +117,7 @@ genera loot propio y no participa en el respawn de contenedores.
 - En multijugador el mod (XML incluido) debe estar en servidor y en todos los
   clientes; el servidor no envía bloques ni ítems.
 - El ítem no tiene receta: solo sale de zombis zPack. El cofre sí se fabrica.
+- Abrir una pila descuenta solo la unidad abierta; el resto queda en el stack.
 
 ## Pruebas
 

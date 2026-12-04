@@ -75,11 +75,21 @@ namespace BloodMoonBags
             return result;
         }
 
+        public static bool HasFreeBackpackSlot(EntityPlayerLocal player)
+        {
+            if (player == null) return true;
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPlayer(player);
+            XUiM_PlayerInventory playerInventory = ui != null && ui.xui != null ? ui.xui.PlayerInventory : null;
+            if (playerInventory == null || playerInventory.backpack == null) return true;
+            return playerInventory.backpack.SlotCount - playerInventory.backpack.GetUsedSlotCount() > 0;
+        }
+
         public static void DeliverLootToLocalPlayer(EntityPlayerLocal player, ItemStack[] items)
         {
             if (player == null || items == null || items.Length == 0) return;
             LocalPlayerUI ui = LocalPlayerUI.GetUIForPlayer(player);
             XUiM_PlayerInventory playerInventory = ui != null && ui.xui != null ? ui.xui.PlayerInventory : null;
+            List<ItemStack> overflow = null;
 
             for (int i = 0; i < items.Length; i++)
             {
@@ -91,11 +101,25 @@ namespace BloodMoonBags
                 }
                 if (playerInventory == null || !playerInventory.AddItem(itemStack))
                 {
-                    if (player.world != null && player.world.gameManager != null)
+                    if (!itemStack.IsEmpty() && itemStack.count > 0)
                     {
-                        player.world.gameManager.ItemDropServer(itemStack, player.GetPosition(), Vector3.zero);
+                        if (overflow == null) overflow = new List<ItemStack>();
+                        overflow.Add(itemStack);
                     }
                 }
+            }
+
+            if (overflow != null && overflow.Count > 0 && player.world != null && player.world.gameManager != null)
+            {
+                // Agrupa el sobrante en un unico contenedor DroppedLootContainer para
+                // evitar explosion fisica de EntityItem sueltos y el limite de 50 por chunk.
+                player.world.gameManager.DropContentInLootContainerServer(
+                    player.entityId,
+                    "DroppedLootContainer",
+                    player.GetDropPosition(),
+                    overflow.ToArray(),
+                    true);
+                GameManager.ShowTooltip(player, Localization.Get("xuiInventoryFullForPickup"), string.Empty, "ui_denied");
             }
         }
     }

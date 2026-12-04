@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Apertura de bolsas bloqueada cuando la mochila no tiene huecos libres (sin consumir la bolsa) y agrupación de sobrantes en un único `DroppedLootContainer` en BloodMoonBags.
+
 ## [1.2.0] - 2026-12-04 (7b8267b)
 
 ### Added

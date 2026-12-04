@@ -164,7 +164,7 @@ namespace BloodMoonBags
         }
 
         private static bool OpenBagPrefix(ItemActionOpenLootBundle __instance, EntityAlive ent,
-            ItemStack stack, bool isHeldItem, ref bool __result)
+            ItemStack stack, bool isHeldItem, XUiC_ItemStack stackController, ref bool __result)
         {
             if (!_active || ent == null || stack == null || stack.itemValue == null) return true;
             ItemClass itemClass = stack.itemValue.ItemClass;
@@ -175,6 +175,19 @@ namespace BloodMoonBags
 
             EntityPlayer player = ent as EntityPlayer;
             if (player == null) return true;
+
+            EntityPlayerLocal precheckPlayer = player as EntityPlayerLocal;
+            if (precheckPlayer != null && !BagLootService.HasFreeBackpackSlot(precheckPlayer))
+            {
+                // ItemActionEntryUse decrementa el slot antes de ExecuteInstantAction; se restaura si fue abierto por UI.
+                if (!isHeldItem && stackController != null && __instance.Consume)
+                {
+                    RestoreConsumedStack(stackController, stack);
+                }
+                GameManager.ShowTooltip(precheckPlayer, Localization.Get("xuiInventoryFullForPickup"), string.Empty, "ui_denied");
+                __result = true;
+                return false;
+            }
 
             ent.MinEventContext.ItemValue = stack.itemValue;
             ent.MinEventContext.ItemValue.FireEvent(MinEventTypes.onSelfPrimaryActionStart, ent.MinEventContext);
@@ -336,6 +349,22 @@ namespace BloodMoonBags
         /// Un slot vacio basta: despues de elegir la variante, AddItem siempre
         /// encuentra sitio. Si el cofre esta lleno, la bolsa cae como vanilla.
         /// </summary>
+        private static void RestoreConsumedStack(XUiC_ItemStack stackController, ItemStack consumed)
+        {
+            if (stackController == null || consumed == null || consumed.itemValue == null) return;
+            ItemStack current = stackController.ItemStack;
+            if (current == null || current.IsEmpty())
+            {
+                stackController.ItemStack = new ItemStack(consumed.itemValue.Clone(), 1);
+            }
+            else if (current.itemValue.type == consumed.itemValue.type)
+            {
+                ItemStack restored = current.Clone();
+                restored.count += 1;
+                stackController.ItemStack = restored;
+            }
+        }
+
         private static bool HasEmptySlot(ItemStackGrid grid)
         {
             ItemStack[] items = grid.items;

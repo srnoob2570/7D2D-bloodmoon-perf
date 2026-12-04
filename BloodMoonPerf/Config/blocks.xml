@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<blocks>
+	<!--
+		Cofre recolector: mismo modelo que el crate de madera, pero con lista de loot
+		propia de jugador (count=0) para que no genere contenido y no se resetee.
+		Definicion completa y no Extends para no heredar DowngradeBlock/UpgradeBlock.
+	-->
+	<append xpath="/blocks">
+		<block name="bmpBagCollectorChest">
+			<property name="CreativeMode" value="Player" />
+			<property name="Class" value="CompositeTileEntity" />
+			<property class="CompositeFeatures">
+				<property class="TEFeatureStorage">
+					<property name="LootList" value="playerWoodWritableStorage" />
+				</property>
+				<property class="TEFeatureLockable" />
+				<property class="TEFeatureSignable">
+					<property name="FontSize" value="90" />
+					<property name="LineCount" value="3" />
+					<property name="LineWidth" value="0.55" />
+					<property name="LineSpacing" value="1" />
+				</property>
+			</property>
+
+			<property name="DescriptionKey" value="bmpBagCollectorChestDesc" />
+			<property name="CustomIcon" value="cntWoodWritableCrate" />
+			<property name="CustomIconTint" value="80C0FF" />
+			<property name="Material" value="MwoodReinforced" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/LootContainers/woodWritableCratePrefab.prefab" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="AllowedRotations" value="Basic90" />
+			<property name="FuelValue" value="300" />
+			<property name="EconomicValue" value="6" />
+			<property name="MaxDamage" value="500" />
+			<property name="SoundPickup" value="cratewood_grab" />
+			<property name="SoundPlace" value="cratewood_place" />
+			<property class="RepairItems">
+				<property name="resourceWood" value="10" />
+			</property>
+			<drop event="Destroy" name="resourceWood" count="1,3" />
+			<drop event="Fall" name="terrDestroyedWoodDebris" count="1" prob="0.75" stick_chance="1" />
+			<property name="SortOrder1" value="B106" />
+			<property name="SortOrder2" value="0100" />
+			<property name="Group" value="Basics,Building" />
+			<property name="Tags" value="timecharge" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+	</append>
+</blocks>

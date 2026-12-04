@@ -1,0 +1,13 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,english,spanish
+bmpBagReg,items,Item,,,Zombie Bag (Regular),Bolsa de zombi (normal)
+bmpBagNurse,items,Item,,,Zombie Bag (Nurse),Bolsa de zombi (enfermera)
+bmpBagLab,items,Item,,,Zombie Bag (Lab),Bolsa de zombi (laboratorio)
+bmpBagUtility,items,Item,,,Zombie Bag (Utility),Bolsa de zombi (servicios)
+bmpBagSoldier,items,Item,,,Zombie Bag (Soldier),Bolsa de zombi (soldado)
+bmpBagThug,items,Item,,,Zombie Bag (Thug),Bolsa de zombi (matón)
+bmpBagStrong,items,Item,,,Zombie Bag (Strong),Bolsa de zombi (fuerte)
+bmpBagBoss,items,Item,,,Zombie Bag (Boss),Bolsa de zombi (jefe)
+bmpBagPlague,items,Item,,,Zombie Bag (Plague),Bolsa de zombi (plaga)
+bmpBagDesc,items,Item,,,Bag dropped by a zPack zombie. Open it to roll its loot.,Bolsa de un zombi zPack. Ábrela para generar su loot.
+bmpBagCollectorChest,blocks,Block,,,Bag Collector Chest,Cofre recolector de bolsas
+bmpBagCollectorChestDesc,blocks,Block,,,Stores zombie bags dropped within range during Blood Moon.,Guarda las bolsas de zombi que caen cerca durante la Luna de Sangre.

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<items>
+	<!--
+		Bolsa de zombi zPack como objeto apilable. El ítem no guarda loot: al usar
+		"Abrir" la accion vanilla OpenLootBundle tira el loot de la lista zPack
+		correspondiente. Un hijo por lista para que el reparto sea por conteo manual.
+	-->
+	<append xpath="/items">
+		<item name="bmpBagMaster">
+			<property name="CreativeMode" value="None"/>
+			<property name="CustomIcon" value="bodyBagYellow"/>
+			<property name="DescriptionKey" value="bmpBagDesc"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Mcloth"/>
+			<property name="Weight" value="0"/>
+			<property name="Stacknumber" value="20"/>
+			<property name="SellableToTrader" value="false"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="questbundle_grab"/>
+			<property name="SoundPlace" value="questbundle_place"/>
+			<property class="Action0">
+				<property name="Class" value="OpenLootBundle"/>
+				<property name="Delay" value="0"/>
+			</property>
+		</item>
+
+		<item name="bmpBagReg">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagYellow"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackReg"/>
+			</property>
+		</item>
+
+		<item name="bmpBagNurse">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagPair"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackNurse"/>
+			</property>
+		</item>
+
+		<item name="bmpBagLab">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagBlack"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackLab"/>
+			</property>
+		</item>
+
+		<item name="bmpBagUtility">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagPile"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackUtility"/>
+			</property>
+		</item>
+
+		<item name="bmpBagSoldier">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagPairMixed"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackSoldier"/>
+			</property>
+		</item>
+
+		<item name="bmpBagThug">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagPileMix"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackThug"/>
+			</property>
+		</item>
+
+		<item name="bmpBagStrong">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagPairYellow"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackStrong"/>
+			</property>
+		</item>
+
+		<item name="bmpBagBoss">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagBlackFlies"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackBoss"/>
+			</property>
+		</item>
+
+		<item name="bmpBagPlague">
+			<property name="Extends" value="bmpBagMaster"/>
+			<property name="CustomIcon" value="bodyBagYellowFlies"/>
+			<property class="Action0">
+				<property name="LootList" value="zPackPlague"/>
+			</property>
+		</item>
+	</append>
+</items>

@@ -2,7 +2,7 @@
 
 Mod de servidor para **7 Days to Die V3.4.0 (b10)**: convierte las bolsas zPack que sueltan los zombis en la Luna de Sangre en un ítem apilable, guardado automáticamente en el cofre recolector más cercano. El loot se genera al abrir la bolsa con la acción vanilla, igual que una bolsa normal.
 
-Estado: **1.1.0**.
+Estado: **1.2.0**.
 
 ## Qué hace
 
@@ -66,7 +66,7 @@ Detalle y fallos: [docs/bolsas.md](docs/bolsas.md).
 En el log del servidor busca:
 
 ```
-[BMB] init version=1.1.0 game=V.3.40.10
+[BMB] init version=1.2.0 game=V.3.40.10
 [BMB] bolsas on radio=50 solo_bm=True loot=servidor despawn_bm=True
 ```
 

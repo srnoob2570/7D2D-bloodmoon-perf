@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xml>
   <Name value="BloodMoonBags" />
-  <DisplayName value="BloodMoonBags 1.1.0" />
+  <DisplayName value="BloodMoonBags 1.2.0" />
   <Description value="Servidor: convierte las bolsas zPack de la Luna de Sangre en un item apilable guardado en un cofre recolector. Requiere el mod tambien en los clientes." />
   <Author value="srnoob" />
-  <Version value="1.1.0" />
+  <Version value="1.2.0" />
   <Website value="https://github.com/srnoob2570/7D2D-bloodmoon-perf" />
   <SkipWithAntiCheat value="true" />
 </xml>

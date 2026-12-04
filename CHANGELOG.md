@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-04 (7b8267b)
+
 ### Added
 
 - Migración única al arrancar para desactivar `Enable_IZY_Gloves` en `Gears/ModSettings.xml` en BloodMoonBags (`DisableIzyGloves`).
@@ -9,6 +11,8 @@
 ### Changed
 
 - `Diagnostics` activo por defecto en BloodMoonPerf (`config.xml` y fallback de configuración).
+
+**Full changelog:** <https://github.com/srnoob2570/7D2D-bloodmoon-perf/compare/v1.1.0...v1.2.0>
 
 ## [1.1.0] - 2026-12-04 (a7a3636)
 

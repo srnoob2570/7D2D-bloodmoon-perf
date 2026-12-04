@@ -8,11 +8,19 @@ STAGE="$DIST/.stage"
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 command -v zip >/dev/null 2>&1 || die "falta zip"
+command -v sha256sum >/dev/null 2>&1 || die "falta sha256sum"
 
 mod_version() {
   local version
   version=$(sed -n 's/.*<Version value="\([^"]*\)".*/\1/p' "$1/ModInfo.xml" | head -n1)
   [ -n "$version" ] || die "sin <Version> en $1/ModInfo.xml"
+  printf '%s' "$version"
+}
+
+code_version() {
+  local version
+  version=$(sed -n 's/.*public const string Version = "\([^"]*\)";.*/\1/p' "$1" | head -n1)
+  [ -n "$version" ] || die "sin Version en $1"
   printf '%s' "$version"
 }
 
@@ -23,14 +31,11 @@ require() {
   done
 }
 
-PERF_VERSION=$(mod_version "$ROOT/BloodMoonPerf")
 BAGS_VERSION=$(mod_version "$ROOT/BloodMoonBags")
-PERF_ZIP="BloodMoonPerf-$PERF_VERSION.zip"
-BAGS_ZIP="BloodMoonBags-$BAGS_VERSION.zip"
+CODE_VERSION=$(code_version "$ROOT/src/BloodMoonBags/BloodMoonBagsMod.cs")
+[ "$BAGS_VERSION" = "$CODE_VERSION" ] || die "versión desalineada: ModInfo.xml=$BAGS_VERSION BloodMoonBagsMod.cs=$CODE_VERSION"
 
-require "$ROOT/BloodMoonPerf/ModInfo.xml" "$ROOT/BloodMoonPerf/config.xml" \
-  "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" "$ROOT/README.md" "$ROOT/LICENSE" \
-  "$ROOT/docs/instalacion.md" "$ROOT/docs/configuracion.md"
+BAGS_ZIP="BloodMoonBags-$BAGS_VERSION.zip"
 
 require "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
   "$ROOT/BloodMoonBags/BloodMoonBags.dll" \
@@ -40,19 +45,11 @@ require "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
   "$ROOT/BloodMoonBags/UIAtlases/ItemIconAtlas/bmpBagBlue.png" \
   "$ROOT/BloodMoonBags/UIAtlases/ItemIconAtlas/bmpBagRed.png" \
   "$ROOT/BloodMoonBags/UIAtlases/ItemIconAtlas/bmpBagGold.png" \
-  "$ROOT/README-bolsas.md" "$ROOT/docs/bolsas.md"
+  "$ROOT/README-bolsas.md" "$ROOT/LICENSE" "$ROOT/docs/bolsas.md"
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/perf/BloodMoonPerf" "$STAGE/perf/docs" \
-  "$STAGE/bags/BloodMoonBags/Config" "$STAGE/bags/BloodMoonBags/UIAtlases/ItemIconAtlas" \
+mkdir -p "$STAGE/bags/BloodMoonBags/Config" "$STAGE/bags/BloodMoonBags/UIAtlases/ItemIconAtlas" \
   "$STAGE/bags/docs"
-
-P="$STAGE/perf"
-cp "$ROOT/BloodMoonPerf/ModInfo.xml" "$ROOT/BloodMoonPerf/config.xml" \
-  "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" "$P/BloodMoonPerf/"
-cp "$ROOT/README.md" "$P/README.md"
-cp "$ROOT/LICENSE" "$P/LICENSE"
-cp "$ROOT/docs/instalacion.md" "$ROOT/docs/configuracion.md" "$P/docs/"
 
 B="$STAGE/bags"
 cp "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
@@ -65,14 +62,12 @@ cp "$ROOT/LICENSE" "$B/LICENSE"
 cp "$ROOT/docs/bolsas.md" "$B/docs/bolsas.md"
 
 rm -rf "$DIST/BloodMoonBags" "$DIST/README.md" "$DIST/LICENSE" "$DIST/docs"
-rm -f "$DIST/$PERF_ZIP" "$DIST/$BAGS_ZIP" "$DIST/SHA256SUMS.txt"
+rm -f "$DIST"/BloodMoonPerf-*.zip "$DIST"/BloodMoonBags-*.zip "$DIST/SHA256SUMS.txt"
 
-(cd "$P" && zip -q -r "$DIST/$PERF_ZIP" BloodMoonPerf README.md LICENSE docs)
 (cd "$B" && zip -q -r "$DIST/$BAGS_ZIP" BloodMoonBags README.md LICENSE docs)
 rm -rf "$STAGE"
 
-(cd "$DIST" && sha256sum "$PERF_ZIP" "$BAGS_ZIP" > SHA256SUMS.txt)
+(cd "$DIST" && sha256sum "$BAGS_ZIP" > SHA256SUMS.txt)
 
-printf 'OK: %s\n' "$DIST/$PERF_ZIP"
 printf 'OK: %s\n' "$DIST/$BAGS_ZIP"
 cat "$DIST/SHA256SUMS.txt"

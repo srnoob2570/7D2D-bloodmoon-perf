@@ -34,5 +34,11 @@ build() {
   printf 'OK: %s\n' "$out/$name.dll"
 }
 
-build BloodMoonPerf
-build BloodMoonBags
+if [ "$#" -gt 0 ]; then
+  for mod in "$@"; do
+    build "$mod"
+  done
+else
+  build BloodMoonPerf
+  build BloodMoonBags
+fi

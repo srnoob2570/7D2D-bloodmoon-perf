@@ -3,15 +3,25 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GAME="${GAME:-$HOME/.local/share/Steam/steamapps/common/7 Days To Die}"
+TARGET="${1:-all}"
 TEST="$(mktemp -d /tmp/opencode/bmp-load.XXXXXX)"
 LOG=""
 
 die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
+case "$TARGET" in
+  all|BloodMoonPerf|BloodMoonBags) ;;
+  *) die "objetivo inválido: $TARGET (usa all, BloodMoonPerf o BloodMoonBags)" ;;
+esac
+
 [ -x "$GAME/7DaysToDie.x86_64" ] || die "no existe $GAME/7DaysToDie.x86_64 (define GAME)"
 [ -f "$GAME/serverconfig.xml" ] || die "falta $GAME/serverconfig.xml"
-[ -f "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" ] || die "falta BloodMoonPerf.dll; ejecuta scripts/build.sh"
-[ -f "$ROOT/BloodMoonBags/BloodMoonBags.dll" ] || die "falta BloodMoonBags.dll; ejecuta scripts/build.sh"
+if [ "$TARGET" = "all" ] || [ "$TARGET" = "BloodMoonPerf" ]; then
+  [ -f "$ROOT/BloodMoonPerf/BloodMoonPerf.dll" ] || die "falta BloodMoonPerf.dll; ejecuta scripts/build.sh"
+fi
+if [ "$TARGET" = "all" ] || [ "$TARGET" = "BloodMoonBags" ]; then
+  [ -f "$ROOT/BloodMoonBags/BloodMoonBags.dll" ] || die "falta BloodMoonBags.dll; ejecuta scripts/build.sh"
+fi
 
 mkdir -p "$TEST/xdg"
 cp "$GAME/serverconfig.xml" "$TEST/serverconfig.xml"
@@ -50,6 +60,7 @@ run_case() {
   echo "OK $name"
 }
 
+if [ "$TARGET" = "all" ] || [ "$TARGET" = "BloodMoonPerf" ]; then
 # --- BloodMoonPerf (cliente) ---
 MODDIR="$TEST/userdata/Mods/BloodMoonPerf"
 mkdir -p "$MODDIR"
@@ -84,6 +95,7 @@ cat > "$MODDIR/config.xml" <<'XML'
 </BloodMoonPerf>
 XML
 run_case perf-invalid-values "[BMP] Visual.Level=4 requiere AllowTestMode=true"
+fi
 
 run_client() {
   local name="$1" expect="$2"
@@ -113,6 +125,7 @@ run_client() {
   echo "OK $name"
 }
 
+if [ "$TARGET" = "all" ] || [ "$TARGET" = "BloodMoonPerf" ]; then
 cat > "$MODDIR/config.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
 <BloodMoonPerf>
@@ -123,8 +136,13 @@ cat > "$MODDIR/config.xml" <<'XML'
 </BloodMoonPerf>
 XML
 run_client perf-client-patches "[BMP] parches cola=5 visuales=2 diagnostico=3"
+fi
 
+if [ "$TARGET" = "all" ] || [ "$TARGET" = "BloodMoonBags" ]; then
 # --- BloodMoonBags (servidor y cliente) ---
+BAGS_VERSION=$(sed -n 's/.*<Version value="\([^"]*\)".*/\1/p' "$ROOT/BloodMoonBags/ModInfo.xml" | head -n1)
+[ -n "$BAGS_VERSION" ] || die "sin <Version> en BloodMoonBags/ModInfo.xml"
+
 MODDIR="$TEST/userdata/Mods/BloodMoonBags"
 mkdir -p "$MODDIR"
 cp -r "$ROOT/BloodMoonBags/ModInfo.xml" "$ROOT/BloodMoonBags/config.xml" \
@@ -136,10 +154,12 @@ cat > "$MODDIR/config.xml" <<'XML'
 <BloodMoonBags Radius="40" BloodMoonOnly="false" DespawnCorpsesOnBloodMoon="true" />
 XML
 run_case bags-on "[BMB] bolsas on radio=40 solo_bm=False loot=servidor despawn_bm=True"
+grep -Fq -- "[BMB] init version=$BAGS_VERSION " "$TEST/bags-on.log" || die "bags-on: no aparecio version=$BAGS_VERSION"
 run_client bags-client "UIAtlas ItemIconAtlas: Pack took"
 
 printf '%s\n' '<BloodMoonBags Radius="40"' > "$MODDIR/config.xml"
 run_case bags-malformed "[BMB] config.xml ilegible" "[BMB] bolsas on"
+fi
 
 rm -rf "$TEST"
 echo "OK smoke-load"

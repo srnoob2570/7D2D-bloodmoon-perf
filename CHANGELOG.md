@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-04 (48ee2f7)
+
 ### Changed
 
 - Reducción de tráfico de red y asignaciones por bolsa recogida en BloodMoonBags: elimina el doble `SetModified`/`NotifyListeners`, busca chunks en anillos por distancia y cachea drops e ítems por mundo.
@@ -9,6 +11,8 @@
 ### Fixed
 
 - Búsqueda de cofre recolector segura en BloodMoonBags: sincroniza lectura de chunks (`GetChunkSync`), omite cofres abiertos/bloqueados o chunks descargándose, acepta pilas incompletas sin huecos vacíos, reinicia cachés al cambiar de mundo y escribe `Gears/ModSettings.xml` de forma atómica.
+
+**Full changelog:** <https://github.com/srnoob2570/7D2D-bloodmoon-perf/compare/v1.3.2...v1.3.3>
 
 ## [1.3.2] - 2026-12-04 (23619a0)
 

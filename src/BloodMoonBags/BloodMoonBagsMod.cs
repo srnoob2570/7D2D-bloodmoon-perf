@@ -8,7 +8,7 @@ namespace BloodMoonBags
 {
     public class BloodMoonBagsMod : IModApi
     {
-        public const string Version = "1.3.2";
+        public const string Version = "1.3.3";
         public const string GameSerial = "V.3.40.10";
         private static readonly string[] KnownShas = new string[]
         {

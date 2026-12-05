@@ -1,0 +1,97 @@
+<?xml version="1.0"?>
+<ServerSettings>
+	<!-- Configuracion base para servidor dedicado local de pruebas manuales -->
+	<property name="ServerName"						value="7D2D BloodMoon Test"/>
+	<property name="ServerDescription"				value="Servidor local de pruebas para BloodMoonBags y BloodMoonPerf"/>
+	<property name="ServerWebsiteURL"				value=""/>
+	<property name="ServerPassword"					value=""/>
+	<property name="ServerLoginConfirmationText"	value=""/>
+	<property name="Region"							value="NorthAmericaEast"/>
+	<property name="Language"						value="English"/>
+
+	<!-- Red: privado/LAN, LiteNetLib directo en localhost:26900 -->
+	<property name="ServerPort"						value="26900"/>
+	<property name="ServerVisibility"				value="0"/>
+	<property name="ServerDisabledNetworkProtocols"	value="SteamNetworking"/>
+	<property name="ServerMaxWorldTransferSpeedKiBs" value="1300"/>
+
+	<!-- Slots -->
+	<property name="ServerMaxPlayerCount"			value="8"/>
+	<property name="ServerReservedSlots"			value="0"/>
+	<property name="ServerReservedSlotsPermission"	value="100"/>
+	<property name="ServerAdminSlots"				value="1"/>
+	<property name="ServerAdminSlotsPermission"		value="0"/>
+
+	<!-- Interfaces de administracion (expuestas solo en 127.0.0.1 por docker-compose) -->
+	<property name="WebDashboardEnabled"			value="true"/>
+	<property name="WebDashboardPort"				value="8080"/>
+	<property name="WebDashboardUrl"				value=""/>
+	<property name="EnableMapRendering"				value="false"/>
+
+	<property name="TelnetEnabled"					value="true"/>
+	<property name="TelnetPort"						value="8081"/>
+	<property name="TelnetPassword"					value="testadmin"/>
+	<property name="TelnetFailedLoginLimit"			value="10"/>
+	<property name="TelnetFailedLoginsBlocktime"	value="10"/>
+
+	<property name="TerminalWindowEnabled"			value="false"/>
+
+	<!-- Rutas -->
+	<property name="AdminFileName"					value="serveradmin.xml"/>
+
+	<!-- EAC desactivado: obligatorio para cargar mods C#/Harmony -->
+	<property name="ServerAllowCrossplay"			value="false"/>
+	<property name="EACEnabled"						value="false"/>
+	<property name="IgnoreEOSSanctions"				value="false"/>
+	<property name="HideCommandExecutionLog"		value="0"/>
+	<property name="MaxUncoveredMapChunksPerPlayer"	value="131072"/>
+	<property name="PersistentPlayerProfiles"		value="false"/>
+	<property name="MaxChunkAge"					value="-1"/>
+	<property name="SaveDataLimit"					value="-1"/>
+
+	<!-- Mundo -->
+	<property name="GameWorld"						value="Navezgane"/>
+	<property name="WorldGenSeed"					value="BloodMoonTest"/>
+	<property name="WorldGenSize"					value="6144"/>
+	<property name="GameName"						value="BloodMoonTest"/>
+	<property name="GameMode"						value="GameModeSurvival"/>
+
+	<!-- Dificultad y reglas -->
+	<property name="PlayerSafeZoneLevel"			value="5"/>
+	<property name="PlayerSafeZoneHours"			value="5"/>
+	<property name="BuildCreate"					value="false"/>
+	<property name="BedrollDeadZoneSize"			value="15"/>
+	<property name="BedrollExpiryTime"				value="45"/>
+	<property name="AllowSpawnNearFriend"			value="2"/>
+	<property name="CameraRestrictionMode"			value="0"/>
+
+	<!-- Rendimiento -->
+	<property name="MaxSpawnedZombies"				value="64"/>
+	<property name="MaxSpawnedAnimals"				value="50"/>
+	<property name="ServerMaxAllowedViewDistance"	value="12"/>
+	<property name="MaxQueuedMeshLayers"			value="1000"/>
+
+	<!-- Multijugador -->
+	<property name="PartySharedKillRange"			value="100"/>
+	<property name="PlayerKillingMode"				value="3"/>
+
+	<!-- Land claim -->
+	<property name="LandClaimCount"					value="5"/>
+	<property name="LandClaimSize"					value="41"/>
+	<property name="LandClaimDeadZone"				value="30"/>
+	<property name="LandClaimExpiryTime"			value="7"/>
+	<property name="LandClaimDecayMode"				value="0"/>
+	<property name="LandClaimOnlineDurabilityModifier"	value="4"/>
+	<property name="LandClaimOfflineDurabilityModifier"	value="4"/>
+	<property name="LandClaimOfflineDelay"			value="0"/>
+
+	<property name="DynamicMeshEnabled"				value="true"/>
+	<property name="DynamicMeshLandClaimOnly"		value="true"/>
+	<property name="DynamicMeshLandClaimBuffer"		value="3"/>
+	<property name="DynamicMeshMaxItemCache"		value="3"/>
+
+	<property name="TwitchServerPermission"			value="90"/>
+	<property name="TwitchBloodMoonAllowed"			value="false"/>
+
+	<property name="SandboxCode"					value="AAAJABJACJADJARFBNC"/>
+</ServerSettings>

@@ -1,0 +1,40 @@
+services:
+  7d2d-dedicated:
+    build:
+      context: ./docker/dedicated
+    container_name: 7d2d-bloodmoon-dedicated
+    restart: unless-stopped
+    stop_grace_period: 35s
+    ports:
+      - "26900:26900/tcp"
+      - "26900-26903:26900-26903/udp"
+      - "127.0.0.1:8080:8080/tcp"
+      - "127.0.0.1:8081:8081/tcp"
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: "${TZ:-America/Bogota}"
+      ADMIN_STEAM_ID: "${ADMIN_STEAM_ID:-}"
+      ADMIN_EOS_ID: "${ADMIN_EOS_ID:-}"
+      SERVER_NAME: "${SERVER_NAME:-}"
+      SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
+      TELNET_PASSWORD: "${TELNET_PASSWORD:-}"
+      GAME_WORLD: "${GAME_WORLD:-}"
+      GAME_NAME: "${GAME_NAME:-}"
+      BLOODMOON_FREQUENCY: "${BLOODMOON_FREQUENCY:-}"
+      BLOODMOON_ENEMY_COUNT: "${BLOODMOON_ENEMY_COUNT:-}"
+      SERVER_MAX_PLAYERS: "${SERVER_MAX_PLAYERS:-}"
+      EXTRA_ARGS: "${EXTRA_ARGS:-}"
+    volumes:
+      - "${GAME_DIR:-${HOME}/.local/share/Steam/steamapps/common/7 Days To Die}:/opt/7d2d:ro"
+      - "${EXTRA_MODS_DIR:-${HOME}/.local/share/7DaysToDie/Mods}:/opt/7d2d/Mods:ro"
+      - "./.docker-data:/data"
+      - "${GAME_DIR:-${HOME}/.local/share/Steam/steamapps/common/7 Days To Die}/Mods/0_TFP_Harmony:/data/Mods/0_TFP_Harmony:ro"
+      - "./BloodMoonBags:/data/Mods/BloodMoonBags:ro"
+      - "./BloodMoonPerf:/data/Mods/BloodMoonPerf:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 7DaysToDie.x86_64 >/dev/null && grep -q 'StartGame done' /data/logs/latest.log"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 35s

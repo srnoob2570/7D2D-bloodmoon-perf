@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<adminTools>
+  <users>
+    <!-- Los usuarios definidos en ADMIN_STEAM_ID / ADMIN_EOS_ID se inyectan aqui automaticamente -->
+  </users>
+  <whitelist>
+  </whitelist>
+  <blacklist>
+  </blacklist>
+  <commands>
+    <permission cmd="automation" permission_level="1000" />
+    <permission cmd="ccphysics" permission_level="1000" />
+    <permission cmd="chunkcache" permission_level="1000" />
+    <permission cmd="createwebuser" permission_level="1000" />
+    <permission cmd="debugshot" permission_level="1000" />
+    <permission cmd="debugweather" permission_level="1000" />
+    <permission cmd="decomgr" permission_level="1000" />
+    <permission cmd="exportcurrentconfigs" permission_level="1000" />
+    <permission cmd="fallingblocks" permission_level="1000" />
+    <permission cmd="getgamepref" permission_level="1000" />
+    <permission cmd="getgamestat" permission_level="1000" />
+    <permission cmd="getlogpath" permission_level="1000" />
+    <permission cmd="getoptions" permission_level="1000" />
+    <permission cmd="getsandboxoptions" permission_level="1000" />
+    <permission cmd="gettime" permission_level="1000" />
+    <permission cmd="gfx" permission_level="1000" />
+    <permission cmd="graph" permission_level="1000" />
+    <permission cmd="help" permission_level="1000" />
+    <permission cmd="listplayerids" permission_level="1000" />
+    <permission cmd="listthreads" permission_level="1000" />
+    <permission cmd="loot" permission_level="1000" />
+    <permission cmd="memcl" permission_level="1000" />
+    <permission cmd="meshdatamanager" permission_level="1000" />
+    <permission cmd="performanceprofiler" permission_level="1000" />
+    <permission cmd="settempunit" permission_level="1000" />
+    <permission cmd="signeditordebug" permission_level="1000" />
+    <permission cmd="signtexman" permission_level="1000" />
+    <permission cmd="uioptions" permission_level="1000" />
+  </commands>
+  <apitokens>
+  </apitokens>
+  <webmodules />
+  <webusers />
+</adminTools>

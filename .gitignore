@@ -8,6 +8,12 @@ BloodMoonPerf/BloodMoonPerf.dll
 BloodMoonBags/BloodMoonBags.dll
 BloodMoonPerf/diagnostics/
 
+# Servidor dedicado local (Docker)
+.env
+.docker-data/
+
 # Código descompilado del juego (copyright TFP): local, no se versiona
 references/Assembly-CSharp*.cs
 references/Assembly-CSharp-src/
+
+.code-health-state.json

@@ -22,19 +22,53 @@ namespace BloodMoonBags
         public static long Collected;
         public static long CorpsesDespawned;
 
+        private struct CachedBagItem
+        {
+            public bool Resolved;
+            public int ItemType;
+            public int MaxCount;
+        }
+
+        private sealed class LootDropEntry
+        {
+            public readonly BagDef[] Defs;
+            public readonly List<EntityClass.LootDrop> Drops;
+
+            public LootDropEntry(BagDef[] defs, List<EntityClass.LootDrop> drops)
+            {
+                Defs = defs;
+                Drops = drops;
+            }
+        }
+
         private static bool _active;
         private static int _chestBlockId = ChestUnresolved;
         private static bool _missingChestLogged;
         private static bool _missingItemLogged;
         private static bool _firstCollectedLogged;
+        private static World _cachedWorld;
+        private static NameIdMapping _cachedBlockMap;
+        private static NameIdMapping _cachedItemMap;
+        private static readonly Dictionary<int, LootDropEntry> _lootDropCache = new Dictionary<int, LootDropEntry>();
+        private static readonly CachedBagItem[] _bagItems = new CachedBagItem[BagCatalog.All.Length];
+
+        public static void ResetRuntimeCaches()
+        {
+            _chestBlockId = ChestUnresolved;
+            _missingChestLogged = false;
+            _missingItemLogged = false;
+            _cachedWorld = null;
+            _cachedBlockMap = null;
+            _cachedItemMap = null;
+            _lootDropCache.Clear();
+            Array.Clear(_bagItems, 0, _bagItems.Length);
+        }
 
         public static int Install(Harmony harmony, BagsConfig cfg)
         {
             _active = false;
-            _chestBlockId = ChestUnresolved;
-            _missingChestLogged = false;
-            _missingItemLogged = false;
             _firstCollectedLogged = false;
+            ResetRuntimeCaches();
 
             MethodInfo drop = AccessTools.Method(typeof(Entity), "DropBagServer");
             if (drop == null)
@@ -93,9 +127,7 @@ namespace BloodMoonBags
 
         private static bool DropBagPrefix(Entity __instance)
         {
-            if (!_active) return true;
-            EntityAlive alive = __instance as EntityAlive;
-            if (alive == null) return true;
+            if (!_active || !(__instance is EntityAlive)) return true;
 
             World world = __instance.world;
             if (world == null) return true;
@@ -112,49 +144,37 @@ namespace BloodMoonBags
             // Misma condicion que la rama zPack vanilla: probabilidad ya tirada.
             if (__instance.lootDropProb == 0f) return true;
 
-            EntityClass entityClass = EntityClass.GetEntityClass(__instance.entityClass);
-            if (entityClass == null || entityClass.lootDrops == null || entityClass.lootDrops.Count == 0) return true;
+            EnsureWorldCaches(world);
 
-            // Si alguna variante no tiene item, se deja la rama vanilla intacta.
-            string[] candidates = new string[entityClass.lootDrops.Count];
-            for (int i = 0; i < candidates.Length; i++)
-            {
-                string className = EntityClass.GetEntityClassName(entityClass.lootDrops[i].entityClass);
-                BagDef def;
-                if (!BagCatalog.TryGetByEntityClass(className, out def))
-                {
-                    return true;
-                }
-                candidates[i] = def.ItemName;
-            }
+            LootDropEntry dropEntry = ResolveLootDrops(__instance.entityClass);
+            if (dropEntry == null) return true;
 
             int chestId = ResolveChestBlock();
             if (chestId == ChestMissing) return true;
 
+            BagDef chosen = dropEntry.Defs.Length == 1
+                ? dropEntry.Defs[0]
+                : dropEntry.Defs[PickIndex(dropEntry.Drops, __instance.rand)];
+
+            int itemType;
+            int maxCount;
+            if (!TryResolveBagItem(chosen, out itemType, out maxCount)) return true;
+
             Vector3 pos = __instance.GetPosition();
-            TEFeatureStorage storage = FindChest(world, pos, chestId);
-            if (storage == null) return true;
+            int targetSlot;
+            TEFeatureStorage storage = FindChest(world, pos, chestId, itemType, maxCount, out targetSlot);
+            if (storage == null || targetSlot < 0) return true;
 
-            string itemName = candidates.Length == 1
-                ? candidates[0]
-                : candidates[PickIndex(entityClass.lootDrops, __instance.rand)];
-
-            ItemValue item = ItemClass.GetItem(itemName);
-            if (item.type == 0)
+            ItemStack[] items = storage.ItemGrid.items;
+            if (!items[targetSlot].IsEmpty())
             {
-                if (!_missingItemLogged)
-                {
-                    _missingItemLogged = true;
-                    Log.Error("[BMB] bolsas: falta el item " + itemName + "; se usa la bolsa vanilla");
-                }
-                return true;
+                items[targetSlot].count += 1;
+            }
+            else
+            {
+                items[targetSlot].Set(new ItemValue(itemType), 1);
             }
 
-            // FindChest garantiza un slot vacio, asi que AddItem no puede fallar aqui.
-            if (storage.ItemGrid.AddItem(new ItemStack(item, 1)) < 0) return true;
-
-            storage.Parent.SetModified();
-            storage.Parent.NotifyListeners();
             Collected++;
             if (!_firstCollectedLogged)
             {
@@ -286,6 +306,86 @@ namespace BloodMoonBags
             return index;
         }
 
+        private static void EnsureWorldCaches(World world)
+        {
+            if (ReferenceEquals(_cachedWorld, world)
+                && ReferenceEquals(_cachedBlockMap, Block.nameIdMapping)
+                && ReferenceEquals(_cachedItemMap, ItemClass.nameIdMapping))
+            {
+                return;
+            }
+            ResetRuntimeCaches();
+            _cachedWorld = world;
+            _cachedBlockMap = Block.nameIdMapping;
+            _cachedItemMap = ItemClass.nameIdMapping;
+        }
+
+        private static LootDropEntry ResolveLootDrops(int entityClassId)
+        {
+            LootDropEntry cached;
+            if (_lootDropCache.TryGetValue(entityClassId, out cached))
+            {
+                return cached;
+            }
+
+            EntityClass entityClass = EntityClass.GetEntityClass(entityClassId);
+            if (entityClass == null || entityClass.lootDrops == null || entityClass.lootDrops.Count == 0)
+            {
+                _lootDropCache[entityClassId] = null;
+                return null;
+            }
+
+            // Si alguna variante no tiene item, se deja la rama vanilla intacta.
+            BagDef[] defs = new BagDef[entityClass.lootDrops.Count];
+            for (int i = 0; i < defs.Length; i++)
+            {
+                string className = EntityClass.GetEntityClassName(entityClass.lootDrops[i].entityClass);
+                BagDef def;
+                if (!BagCatalog.TryGetByEntityClass(className, out def))
+                {
+                    _lootDropCache[entityClassId] = null;
+                    return null;
+                }
+                defs[i] = def;
+            }
+
+            cached = new LootDropEntry(defs, entityClass.lootDrops);
+            _lootDropCache[entityClassId] = cached;
+            return cached;
+        }
+
+        private static bool TryResolveBagItem(BagDef def, out int itemType, out int maxCount)
+        {
+            CachedBagItem cached = _bagItems[def.Index];
+            if (!cached.Resolved)
+            {
+                ItemClass itemClass = ItemClass.GetItemClass(def.ItemName);
+                if (itemClass == null || itemClass.Id == 0)
+                {
+                    cached = new CachedBagItem { Resolved = true, ItemType = 0, MaxCount = 0 };
+                    if (!_missingItemLogged)
+                    {
+                        _missingItemLogged = true;
+                        Log.Error("[BMB] bolsas: falta el item " + def.ItemName + "; se usa la bolsa vanilla");
+                    }
+                }
+                else
+                {
+                    cached = new CachedBagItem
+                    {
+                        Resolved = true,
+                        ItemType = itemClass.Id,
+                        MaxCount = Math.Max(1, itemClass.MaxCount)
+                    };
+                }
+                _bagItems[def.Index] = cached;
+            }
+
+            itemType = cached.ItemType;
+            maxCount = cached.MaxCount;
+            return itemType != 0;
+        }
+
         private static int ResolveChestBlock()
         {
             if (_chestBlockId != ChestUnresolved) return _chestBlockId;
@@ -305,50 +405,144 @@ namespace BloodMoonBags
         }
 
         /// <summary>
-        /// Cofre cargado mas cercano con hueco. Solo recorre chunks cargados para
-        /// no forzar cargas con GetChunkSync durante una muerte.
+        /// Cofre cargado mas cercano con hueco o pila compatible. Recorre chunks en
+        /// anillos desde pos usando GetChunkSync (bloqueo de lectura, sin carga desde
+        /// disco) para podar por distancia y omitir cofres bloqueados o en descarga.
         /// </summary>
-        private static TEFeatureStorage FindChest(World world, Vector3 pos, int chestId)
+        private static TEFeatureStorage FindChest(World world, Vector3 pos, int chestId,
+            int itemType, int maxCount, out int targetSlot)
         {
+            targetSlot = -1;
             ChunkCluster cluster = world.ChunkCache;
             if (cluster == null || cluster.chunks == null) return null;
 
             float radius = BagsConfig.Current.Radius;
-            float radiusSq = radius * radius;
+            float bestSq = radius * radius;
             int minX = World.toChunkXZ(Utils.Fastfloor(pos.x - radius));
             int maxX = World.toChunkXZ(Utils.Fastfloor(pos.x + radius));
             int minZ = World.toChunkXZ(Utils.Fastfloor(pos.z - radius));
             int maxZ = World.toChunkXZ(Utils.Fastfloor(pos.z + radius));
+            int centerX = World.toChunkXZ(Utils.Fastfloor(pos.x));
+            int centerZ = World.toChunkXZ(Utils.Fastfloor(pos.z));
+            int maxRing = Math.Max(
+                Math.Max(centerX - minX, maxX - centerX),
+                Math.Max(centerZ - minZ, maxZ - centerZ));
 
-            float bestSq = radiusSq;
+            LockManager lockManager = LockManager.Instance;
             TEFeatureStorage best = null;
-            for (int cx = minX; cx <= maxX; cx++)
+
+            if (centerX >= minX && centerX <= maxX && centerZ >= minZ && centerZ <= maxZ)
             {
-                for (int cz = minZ; cz <= maxZ; cz++)
+                CheckChunk(cluster, lockManager, centerX, centerZ, pos, chestId, itemType, maxCount,
+                    ref bestSq, ref best, ref targetSlot);
+            }
+
+            for (int ring = 1; ring <= maxRing; ring++)
+            {
+                float minRingDx = Math.Min(pos.x - (centerX - ring + 1) * 16f, (centerX + ring) * 16f - pos.x);
+                float minRingDz = Math.Min(pos.z - (centerZ - ring + 1) * 16f, (centerZ + ring) * 16f - pos.z);
+                float minRingDist = Math.Max(0f, Math.Min(minRingDx, minRingDz));
+                if (minRingDist * minRingDist >= bestSq) break;
+
+                int xStart = Math.Max(minX, centerX - ring);
+                int xEnd = Math.Min(maxX, centerX + ring);
+                int zTop = centerZ - ring;
+                int zBottom = centerZ + ring;
+                if (zTop >= minZ && zTop <= maxZ)
                 {
-                    Chunk chunk;
-                    if (!cluster.chunks.dict.TryGetValue(WorldChunkCache.MakeChunkKey(cx, cz), out chunk) || chunk == null) continue;
-                    List<TileEntity> tiles = chunk.GetTileEntities().list;
-                    for (int i = 0; i < tiles.Count; i++)
+                    for (int cx = xStart; cx <= xEnd; cx++)
                     {
-                        TileEntityComposite te = tiles[i] as TileEntityComposite;
-                        if (te == null || te.blockValue.type != chestId) continue;
-                        float distSq = (te.ToWorldCenterPos() - pos).sqrMagnitude;
-                        if (distSq >= bestSq) continue;
-                        TEFeatureStorage storage = te.GetFeature<TEFeatureStorage>();
-                        if (storage == null || storage.ItemGrid == null) continue;
-                        if (!HasEmptySlot(storage.ItemGrid)) continue;
-                        bestSq = distSq;
-                        best = storage;
+                        CheckChunk(cluster, lockManager, cx, zTop, pos, chestId, itemType, maxCount,
+                            ref bestSq, ref best, ref targetSlot);
+                    }
+                }
+                if (zBottom >= minZ && zBottom <= maxZ)
+                {
+                    for (int cx = xStart; cx <= xEnd; cx++)
+                    {
+                        CheckChunk(cluster, lockManager, cx, zBottom, pos, chestId, itemType, maxCount,
+                            ref bestSq, ref best, ref targetSlot);
+                    }
+                }
+
+                int zStart = Math.Max(minZ, centerZ - ring + 1);
+                int zEnd = Math.Min(maxZ, centerZ + ring - 1);
+                int xLeft = centerX - ring;
+                int xRight = centerX + ring;
+                if (xLeft >= minX && xLeft <= maxX)
+                {
+                    for (int cz = zStart; cz <= zEnd; cz++)
+                    {
+                        CheckChunk(cluster, lockManager, xLeft, cz, pos, chestId, itemType, maxCount,
+                            ref bestSq, ref best, ref targetSlot);
+                    }
+                }
+                if (xRight >= minX && xRight <= maxX)
+                {
+                    for (int cz = zStart; cz <= zEnd; cz++)
+                    {
+                        CheckChunk(cluster, lockManager, xRight, cz, pos, chestId, itemType, maxCount,
+                            ref bestSq, ref best, ref targetSlot);
                     }
                 }
             }
             return best;
         }
 
+        private static void CheckChunk(ChunkCluster cluster, LockManager lockManager, int cx, int cz,
+            Vector3 pos, int chestId, int itemType, int maxCount,
+            ref float bestSq, ref TEFeatureStorage best, ref int bestSlot)
+        {
+            float minChunkX = cx * 16f;
+            float maxChunkX = minChunkX + 16f;
+            float dx = pos.x < minChunkX ? minChunkX - pos.x : (pos.x > maxChunkX ? pos.x - maxChunkX : 0f);
+            float minChunkZ = cz * 16f;
+            float maxChunkZ = minChunkZ + 16f;
+            float dz = pos.z < minChunkZ ? minChunkZ - pos.z : (pos.z > maxChunkZ ? pos.z - maxChunkZ : 0f);
+            if (dx * dx + dz * dz >= bestSq) return;
+
+            Chunk chunk = cluster.GetChunkSync(cx, cz);
+            if (chunk == null || chunk.InProgressUnloading) return;
+
+            List<TileEntity> tiles = chunk.GetTileEntities().list;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                TileEntityComposite te = tiles[i] as TileEntityComposite;
+                if (te == null || te.IsRemoving || te.GetChunk() == null || te.blockValue.type != chestId) continue;
+                float distSq = (te.ToWorldCenterPos() - pos).sqrMagnitude;
+                if (distSq >= bestSq) continue;
+                TEFeatureStorage storage = te.GetFeature<TEFeatureStorage>();
+                if (storage == null || storage.ItemGrid == null) continue;
+                if (te.IsUserAccessing() || (lockManager != null && lockManager.IsLockedServer(storage, 0))) continue;
+                int slot = FindTargetSlot(storage.ItemGrid, itemType, maxCount);
+                if (slot < 0) continue;
+                bestSq = distSq;
+                best = storage;
+                bestSlot = slot;
+            }
+        }
+
+        private static int FindTargetSlot(ItemStackGrid grid, int itemType, int maxCount)
+        {
+            ItemStack[] items = grid.items;
+            int firstEmpty = -1;
+            for (int i = 0; i < items.Length; i++)
+            {
+                ItemStack slot = items[i];
+                if (slot.itemValue != null && slot.itemValue.type == itemType && slot.count < maxCount)
+                {
+                    return i;
+                }
+                if (firstEmpty < 0 && slot.IsEmpty())
+                {
+                    firstEmpty = i;
+                }
+            }
+            return firstEmpty;
+        }
+
         /// <summary>
-        /// Un slot vacio basta: despues de elegir la variante, AddItem siempre
-        /// encuentra sitio. Si el cofre esta lleno, la bolsa cae como vanilla.
+        /// Restaura una unidad al slot de UI cuando el precheck rechaza la apertura.
         /// </summary>
         private static void RestoreConsumedStack(XUiC_ItemStack stackController, ItemStack consumed)
         {
@@ -364,16 +558,6 @@ namespace BloodMoonBags
                 restored.count += 1;
                 stackController.ItemStack = restored;
             }
-        }
-
-        private static bool HasEmptySlot(ItemStackGrid grid)
-        {
-            ItemStack[] items = grid.items;
-            for (int i = 0; i < items.Length; i++)
-            {
-                if (items[i].IsEmpty()) return true;
-            }
-            return false;
         }
     }
 }

@@ -71,9 +71,29 @@ namespace BloodMoonBags
                 if (!alreadyOff)
                 {
                     setting.SetAttributeValue("value", "Off");
-                    using (StreamWriter writer = new StreamWriter(settingsPath, false, new UTF8Encoding(false)))
+                    string tempPath = settingsPath + ".tmp";
+                    try
                     {
-                        doc.Save(writer);
+                        using (StreamWriter writer = new StreamWriter(tempPath, false, new UTF8Encoding(false)))
+                        {
+                            doc.Save(writer);
+                        }
+                        if (File.Exists(settingsPath))
+                        {
+                            File.Replace(tempPath, settingsPath, null);
+                        }
+                        else
+                        {
+                            File.Move(tempPath, settingsPath);
+                        }
+                    }
+                    finally
+                    {
+                        if (File.Exists(tempPath))
+                        {
+                            try { File.Delete(tempPath); }
+                            catch { }
+                        }
                     }
                     Log.Out("[BMB] migracion Gears: Combat_Sandbox_FLTR.Enable_IZY_Gloves=Off");
                 }

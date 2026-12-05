@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Reducción de tráfico de red y asignaciones por bolsa recogida en BloodMoonBags: elimina el doble `SetModified`/`NotifyListeners`, busca chunks en anillos por distancia y cachea drops e ítems por mundo.
+
+### Fixed
+
+- Búsqueda de cofre recolector segura en BloodMoonBags: sincroniza lectura de chunks (`GetChunkSync`), omite cofres abiertos/bloqueados o chunks descargándose, acepta pilas incompletas sin huecos vacíos, reinicia cachés al cambiar de mundo y escribe `Gears/ModSettings.xml` de forma atómica.
+
 ## [1.3.2] - 2026-12-04 (23619a0)
 
 ### Fixed
